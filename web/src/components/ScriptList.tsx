@@ -1,0 +1,95 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { createClient } from "@/lib/supabase/client";
+import { REGIONS, STATUS_LABEL, ago, type ScriptFormat, type ScriptLang, type ScriptStage, type StoryStatus } from "@/lib/types";
+
+type Row = {
+  story_id: number; format: ScriptFormat; language: ScriptLang; stage: ScriptStage; updated_at: string;
+  stories: { id: number; title: string; title_en: string | null; region: string; topic: string; status: StoryStatus; language: string } | null;
+};
+type Group = { story: NonNullable<Row["stories"]>; scripts: Row[]; updated: string };
+const FILTERS: ("all" | StoryStatus)[] = ["all", "scripting", "script_ready", "approved", "used"];
+
+export default function ScriptList() {
+  const [supabase] = useState(createClient);
+  const [rows, setRows] = useState<Row[] | null>(null);
+  const [filter, setFilter] = useState<"all" | StoryStatus>("all");
+  const [tick, setTick] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    supabase.from("scripts").select("story_id,format,language,stage,updated_at,stories(id,title,title_en,region,topic,status,language)")
+      .order("updated_at", { ascending: false }).limit(500)
+      .then(({ data }) => { if (alive) setRows((data as unknown as Row[]) ?? []); });
+    return () => { alive = false; };
+  }, [supabase, tick]);
+
+  const writing = rows?.some((r) => ["queued", "writing", "checking"].includes(r.stage));
+  useEffect(() => {
+    const i = setInterval(() => setTick((n) => n + 1), writing ? 4000 : 60000);
+    return () => clearInterval(i);
+  }, [writing]);
+
+  const groups = new Map<number, Group>();
+  for (const r of rows ?? []) {
+    if (!r.stories) continue;
+    const g = groups.get(r.story_id) ?? { story: r.stories, scripts: [], updated: r.updated_at };
+    g.scripts.push(r);
+    if (r.updated_at > g.updated) g.updated = r.updated_at;
+    groups.set(r.story_id, g);
+  }
+  const list = [...groups.values()].filter((g) => filter === "all" || g.story.status === filter)
+    .sort((a, b) => b.updated.localeCompare(a.updated));
+
+  return (
+    <>
+      <div className="topbar"><h1 style={{ fontSize: 18, margin: 0 }}>Scripts</h1></div>
+      <div className="content">
+        <div className="toolbar">
+          {FILTERS.map((f) => (
+            <button key={f} className={`chip ${filter === f ? "on" : ""}`} onClick={() => setFilter(f)}>
+              {f === "all" ? "All" : f === "used" ? "Used (history)" : STATUS_LABEL[f]}
+            </button>
+          ))}
+        </div>
+        {rows === null ? <div className="empty">Loading scripts…</div> : list.length === 0 ? (
+          <div className="empty">
+            No scripts here yet.<br />Open a story on the <Link href="/">News desk</Link> and click <b>Write script</b>, or tap ✍️ Write script on a Telegram alert, or reply 2 to a WhatsApp alert.
+          </div>
+        ) : (
+          <table className="tbl">
+            <thead><tr><th>Story</th><th>Tab</th><th>Scripts</th><th>Status</th><th>Updated</th></tr></thead>
+            <tbody>
+              {list.map((g) => (
+                <tr key={g.story.id} className="clickrow">
+                  <td style={{ maxWidth: 520 }}>
+                    <Link href={`/scripts?story=${g.story.id}`} className="rowlink">
+                      <b className={g.story.language === "te" ? "te" : ""}>{g.story.title}</b>
+                      {g.story.language !== "en" && g.story.title_en && <div className="dom">{g.story.title_en}</div>}
+                    </Link>
+                  </td>
+                  <td>{REGIONS.find((r) => r.id === g.story.region)?.label}<div className="dom">{g.story.topic}</div></td>
+                  <td>
+                    <div className="row" style={{ gap: 6 }}>
+                      {g.scripts.sort((a, b) => a.format.localeCompare(b.format) || b.language.localeCompare(a.language)).map((s) => (
+                        <span key={s.format + s.language} className={`stage stage-${s.stage}`}>
+                          {s.format === "long" ? "Long" : "Short"} · {s.language.toUpperCase()} {STAGE_ICON[s.stage]}
+                        </span>
+                      ))}
+                    </div>
+                  </td>
+                  <td><span className={`pill st-${g.story.status}`}>{STATUS_LABEL[g.story.status]}</span></td>
+                  <td className="dom">{ago(g.updated)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </>
+  );
+}
+
+export const STAGE_ICON: Record<ScriptStage, string> = { queued: "⏳", writing: "✍️", checking: "🔎", ready: "✓", failed: "✕" };

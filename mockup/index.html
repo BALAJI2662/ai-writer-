@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI News Desk — Mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Telugu:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f4f5f7; --surface:#fff; --ink:#16181d; --ink2:#4a5060; --ink3:#8a90a0;
+    --line:#e3e5ea; --accent:#c2410c; --accent-soft:#fff1e8; --blue:#2563eb; --blue-soft:#e8efff;
+    --green:#15803d; --green-soft:#e6f6ec; --amber:#b45309; --amber-soft:#fdf3e1;
+    --purple:#7c3aed; --purple-soft:#f1eafe; --red:#dc2626; --red-soft:#fdecec;
+    --radius:10px; --shadow:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px;color:var(--ink);background:var(--bg)}
+  .te{font-family:"Noto Sans Telugu","Nirmala UI",Gautami,sans-serif;line-height:1.75}
+  button{font:inherit;cursor:pointer}
+  input,select,textarea{font:inherit;color:inherit}
+  .hidden{display:none!important}
+
+  /* ---------- login ---------- */
+  #login{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(135deg,#1b1f2a,#2b1a12);z-index:50}
+  .login-card{width:380px;background:#fff;border-radius:14px;padding:28px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+  .login-card h1{margin:0 0 4px;font-size:22px}
+  .login-card p.sub{margin:0 0 20px;color:var(--ink2)}
+  .seg{display:flex;background:var(--bg);border-radius:8px;padding:3px;margin-bottom:16px}
+  .seg button{flex:1;border:0;background:transparent;padding:8px;border-radius:6px;color:var(--ink2);font-weight:500}
+  .seg button.on{background:#fff;color:var(--ink);box-shadow:var(--shadow)}
+  label.f{display:block;font-size:12px;font-weight:600;color:var(--ink2);margin:12px 0 6px}
+  .inp{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:#fff}
+  .inp:focus{outline:2px solid var(--blue-soft);border-color:var(--blue)}
+  .btn{border:1px solid var(--line);background:#fff;padding:8px 14px;border-radius:8px;font-weight:500;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+  .btn:hover{background:#f8f9fb}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.primary:hover{background:#a8370a}
+  .btn.blue{background:var(--blue);border-color:var(--blue);color:#fff}
+  .btn.green{background:var(--green);border-color:var(--green);color:#fff}
+  .btn.ghost{border-color:transparent;background:transparent}
+  .btn.sm{padding:5px 10px;font-size:13px}
+  .btn[disabled]{opacity:.45;cursor:not-allowed}
+  .btn.full{width:100%;justify-content:center;margin-top:16px;padding:10px}
+  .note{font-size:12px;color:var(--ink3);margin-top:12px}
+  .sent{background:var(--green-soft);color:var(--green);padding:12px;border-radius:8px;margin-top:14px;font-size:13px}
+
+  /* ---------- layout ---------- */
+  #app{display:grid;grid-template-columns:220px 1fr;height:100vh}
+  aside{background:#171a21;color:#c9cdd6;display:flex;flex-direction:column;padding:16px 12px}
+  .brand{display:flex;align-items:center;gap:10px;padding:4px 8px 18px;color:#fff;font-weight:700;font-size:15px}
+  .brand .logo{width:30px;height:30px;border-radius:8px;background:var(--accent);display:grid;place-items:center;font-size:13px}
+  .nav button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;color:inherit;padding:9px 10px;border-radius:8px;text-align:left}
+  .nav button:hover{background:#232733}
+  .nav button.on{background:#2b303d;color:#fff}
+  .nav .count{margin-left:auto;background:#3a4050;border-radius:10px;padding:1px 7px;font-size:11px}
+  .aside-foot{margin-top:auto;font-size:12px;border-top:1px solid #2b303d;padding-top:12px}
+  .role-sw{display:flex;background:#232733;border-radius:8px;padding:3px;margin:6px 0 10px}
+  .role-sw button{flex:1;border:0;background:transparent;color:#aab0bd;padding:6px;border-radius:6px;font-size:12px}
+  .role-sw button.on{background:#3a4050;color:#fff}
+  .me{display:flex;align-items:center;gap:8px}
+  .avatar{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;color:#fff;flex:none}
+  main{display:flex;flex-direction:column;min-width:0;overflow:hidden}
+  .topbar{background:var(--surface);border-bottom:1px solid var(--line);padding:0 20px;display:flex;align-items:center;gap:16px;min-height:56px}
+  .topbar h2{font-size:16px;margin:0}
+  .tabs{display:flex;gap:4px;align-self:stretch}
+  .tabs button{border:0;background:transparent;padding:0 14px;font-weight:600;color:var(--ink2);border-bottom:2px solid transparent;display:flex;align-items:center;gap:6px}
+  .tabs button.on{color:var(--accent);border-bottom-color:var(--accent)}
+  .tabs .n{background:var(--bg);color:var(--ink2);border-radius:10px;padding:1px 7px;font-size:11px}
+  .search{margin-left:auto;width:240px}
+  .ribbon{background:#fff7d6;color:#7a5b00;font-size:12px;padding:5px 20px;border-bottom:1px solid #f0e3a6}
+  .content{flex:1;overflow:auto;padding:18px 20px}
+
+  /* ---------- desk ---------- */
+  .breaking{display:flex;align-items:center;gap:12px;background:var(--red-soft);border:1px solid #f6c9c9;border-radius:var(--radius);padding:10px 14px;margin-bottom:14px}
+  .breaking .tag{background:var(--red);color:#fff;font-weight:700;font-size:11px;padding:3px 8px;border-radius:5px;letter-spacing:.04em}
+  .breaking .t{font-weight:600;flex:1}
+  .breaking .meta{color:var(--ink2);font-size:12px;font-weight:400}
+  .filters{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .chip{border:1px solid var(--line);background:#fff;border-radius:20px;padding:5px 12px;font-size:13px;color:var(--ink2)}
+  .chip.on{background:var(--ink);border-color:var(--ink);color:#fff}
+  .filters select{margin-left:auto}
+  .desk{display:grid;grid-template-columns:minmax(360px,1fr) minmax(420px,1.15fr);gap:16px;align-items:start}
+  .list{display:flex;flex-direction:column;gap:8px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;cursor:pointer;box-shadow:var(--shadow)}
+  .card:hover{border-color:#c9ccd4}
+  .card.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+  .card .top{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:12px;color:var(--ink3)}
+  .card h3{margin:0 0 8px;font-size:14.5px;line-height:1.35}
+  .card .bot{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .score{font-size:12px;font-weight:600;padding:2px 8px;border-radius:5px}
+  .score.v{background:var(--accent-soft);color:var(--accent)}
+  .score.i{background:var(--blue-soft);color:var(--blue)}
+  .pill{font-size:11.5px;font-weight:600;padding:2px 9px;border-radius:20px;white-space:nowrap}
+  .st-New{background:#eef0f3;color:#545b69}
+  .st-Shortlisted{background:var(--blue-soft);color:var(--blue)}
+  .st-Scripting{background:var(--amber-soft);color:var(--amber)}
+  .st-Script-ready{background:var(--purple-soft);color:var(--purple)}
+  .st-Approved{background:var(--green-soft);color:var(--green)}
+  .st-Used{background:#24272f;color:#fff}
+  .lock{font-size:12px;color:var(--ink2);display:inline-flex;align-items:center;gap:5px;margin-left:auto}
+  .lock .avatar{width:20px;height:20px;font-size:9px}
+  .topic{font-size:11.5px;color:var(--ink2);background:var(--bg);padding:2px 8px;border-radius:5px}
+  .empty{padding:40px;text-align:center;color:var(--ink3);background:#fff;border:1px dashed var(--line);border-radius:var(--radius)}
+
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);position:sticky;top:0}
+  .panel .hd{padding:16px 18px;border-bottom:1px solid var(--line)}
+  .panel .hd h2{margin:6px 0 6px;font-size:18px;line-height:1.35}
+  .panel .hd p{margin:0;color:var(--ink2);line-height:1.5}
+  .panel .sec{padding:14px 18px;border-bottom:1px solid var(--line)}
+  .panel .sec:last-child{border-bottom:0}
+  .sec h4{margin:0 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--ink3)}
+  .actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .stepper{display:flex;gap:4px}
+  .stepper button{flex:1;border:1px solid var(--line);background:#fff;padding:7px 4px;font-size:11.5px;font-weight:600;color:var(--ink3);border-radius:6px}
+  .stepper button.done{background:var(--green-soft);color:var(--green);border-color:#bfe5cb}
+  .stepper button.cur{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .stepper button[disabled]{cursor:not-allowed}
+  .outlets{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px;font-size:13px}
+  .outlets div{display:flex;justify-content:space-between;border-bottom:1px dashed var(--line);padding:3px 0}
+  .outlets span{color:var(--ink3)}
+  .comments{display:flex;flex-direction:column;gap:10px;margin-bottom:10px}
+  .cm{display:flex;gap:8px}
+  .cm .b{background:var(--bg);border-radius:8px;padding:8px 10px;flex:1}
+  .cm .b b{font-size:12.5px}
+  .cm .b .tm{color:var(--ink3);font-size:11.5px;margin-left:6px}
+  .cm .b p{margin:3px 0 0;line-height:1.45}
+  .row{display:flex;gap:8px;align-items:center}
+  .muted{color:var(--ink3)}
+
+  /* ---------- modal ---------- */
+  .overlay{position:fixed;inset:0;background:rgba(15,18,25,.45);display:grid;place-items:center;z-index:40}
+  .modal{background:#fff;border-radius:14px;width:520px;max-width:94vw;max-height:90vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+  .modal .mh{padding:18px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center}
+  .modal .mh h3{margin:0;font-size:16px;flex:1}
+  .modal .mb{padding:18px 20px}
+  .modal .mf{padding:14px 20px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px}
+  .opts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .opt{border:1.5px solid var(--line);border-radius:10px;padding:12px;cursor:pointer;background:#fff;text-align:left}
+  .opt b{display:block;margin-bottom:3px}
+  .opt small{color:var(--ink3);line-height:1.4;display:block}
+  .opt.on{border-color:var(--accent);background:var(--accent-soft)}
+  .progress{height:6px;background:var(--bg);border-radius:4px;overflow:hidden;margin:16px 0 8px}
+  .progress i{display:block;height:100%;background:var(--accent);width:0;transition:width .25s}
+
+  /* ---------- script ---------- */
+  .script-head{display:flex;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+  .script-head h2{margin:0;font-size:18px;flex:1;min-width:280px}
+  .script-grid{display:grid;grid-template-columns:1fr 300px;gap:16px;align-items:start}
+  .sblock{background:#fff;border:1px solid var(--line);border-radius:var(--radius);margin-bottom:10px;box-shadow:var(--shadow)}
+  .sblock .lab{padding:8px 14px;border-bottom:1px solid var(--line);font-size:12px;font-weight:700;color:var(--ink2);text-transform:uppercase;letter-spacing:.05em;display:flex;gap:8px}
+  .sblock .lab span{font-weight:500;text-transform:none;letter-spacing:0;color:var(--ink3)}
+  .sblock .cols{display:grid;grid-template-columns:1fr 1fr}
+  .sblock .cols.one{grid-template-columns:1fr}
+  .sblock .col{padding:12px 14px;white-space:pre-wrap;line-height:1.6;min-height:44px}
+  .sblock .col+.col{border-left:1px solid var(--line);background:#fafbfc;color:#323846}
+  .sblock .col[contenteditable=true]{outline:none;background:#fffdf5}
+  .sblock .col[contenteditable=true]:focus{box-shadow:inset 0 0 0 2px #f5d58a}
+  .colhead{display:grid;grid-template-columns:1fr 1fr;font-size:12px;font-weight:600;color:var(--ink3);margin:0 0 6px;padding:0 2px}
+  .colhead.one{grid-template-columns:1fr}
+  .fc{background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .fc .it{padding:10px 14px;border-bottom:1px solid var(--line);font-size:13px;line-height:1.45}
+  .fc .it:last-child{border-bottom:0}
+  .fc .ok{color:var(--green);font-weight:700}
+  .fc .warn{color:var(--amber);font-weight:700}
+  .fc .src{color:var(--ink3);font-size:12px;margin-top:3px}
+  .toggle{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--ink2);cursor:pointer;user-select:none}
+  .sw{width:34px;height:20px;border-radius:20px;background:#cfd3db;position:relative;transition:.15s;flex:none}
+  .sw::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.15s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+  .sw.on{background:var(--green)}
+  .sw.on::after{left:16px}
+  .subtabs{display:flex;gap:6px;margin-bottom:12px}
+
+  /* ---------- tables ---------- */
+  .tbl{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow)}
+  .tbl th{text-align:left;font-size:12px;color:var(--ink3);font-weight:600;padding:10px 12px;background:#fafbfc;border-bottom:1px solid var(--line)}
+  .tbl td{padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+  .tbl tr:last-child td{border-bottom:0}
+  .tbl .dom{color:var(--ink3);font-size:12px}
+  .type{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:5px;background:var(--bg);color:var(--ink2)}
+  .type.Official{background:var(--green-soft);color:var(--green)}
+  .type.GDELT{background:var(--purple-soft);color:var(--purple)}
+  .type.RSS{background:var(--accent-soft);color:var(--accent)}
+  .toolbar{display:flex;gap:8px;align-items:center;margin-bottom:14px;flex-wrap:wrap}
+  .toolbar .grow{flex:1}
+
+  /* ---------- settings ---------- */
+  .two{display:grid;grid-template-columns:1fr 380px;gap:16px;align-items:start}
+  .box{background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:14px}
+  .box .bh{padding:14px 16px;border-bottom:1px solid var(--line)}
+  .box .bh h3{margin:0;font-size:15px}
+  .box .bh p{margin:4px 0 0;color:var(--ink2);font-size:13px}
+  .box .bb{padding:14px 16px}
+  .inline{display:flex;align-items:center;gap:8px;flex-wrap:wrap;line-height:2.2}
+  .inline .inp{width:auto}
+  .num{width:64px!important;text-align:center}
+  .tg{background:#dbe8f3;border-radius:var(--radius);padding:16px;display:flex;flex-direction:column;gap:12px}
+  .tg .hdr{display:flex;align-items:center;gap:10px;font-weight:600}
+  .tg .bot{width:32px;height:32px;border-radius:50%;background:#2aa3e0;color:#fff;display:grid;place-items:center;font-size:13px}
+  .bubble{background:#fff;border-radius:12px 12px 12px 4px;padding:10px 12px;font-size:13px;line-height:1.5;box-shadow:0 1px 1px rgba(0,0,0,.08)}
+  .bubble .tm{text-align:right;font-size:11px;color:#8aa;margin-top:4px}
+  .ikb{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:4px}
+  .ikb span{background:rgba(255,255,255,.7);border-radius:8px;text-align:center;padding:7px 4px;font-size:12.5px;font-weight:600;color:#2a7ab0}
+  .ikb.one{grid-template-columns:1fr}
+
+  #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1b1f2a;color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;z-index:60;box-shadow:0 8px 24px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:opacity .2s}
+  #toast.show{opacity:1}
+</style>
+</head>
+<body>
+
+<!-- ================= LOGIN ================= -->
+<div id="login">
+  <div class="login-card">
+    <div class="brand" style="color:var(--ink);padding:0 0 14px"><div class="logo" style="color:#fff">ND</div>AI News Desk</div>
+    <h1>Sign in</h1>
+    <p class="sub">Team members only.</p>
+    <div class="seg">
+      <button class="on" data-login="magic">Email link</button>
+      <button data-login="password">Password</button>
+    </div>
+    <label class="f">Work email</label>
+    <input class="inp" id="loginEmail" placeholder="you@example.com" value="editor@example.com">
+    <div id="pwWrap" class="hidden">
+      <label class="f">Password</label>
+      <input class="inp" type="password" value="demo-password">
+    </div>
+    <button class="btn primary full" id="loginBtn">Send sign-in link</button>
+    <div id="sentMsg" class="sent hidden">Sign-in link sent. Check your inbox.<br><button class="btn sm" style="margin-top:8px" id="openLink">Open the link (demo)</button></div>
+    <div class="note">Mockup: any email works. No email is actually sent.</div>
+  </div>
+</div>
+
+<!-- ================= APP ================= -->
+<div id="app" class="hidden">
+  <aside>
+    <div class="brand"><div class="logo">ND</div>AI News Desk</div>
+    <nav class="nav" id="nav"></nav>
+    <div class="aside-foot">
+      <div style="color:#8a90a0">View the desk as</div>
+      <div class="role-sw" id="roleSw">
+        <button data-role="owner" class="on">Owner</button>
+        <button data-role="editor">Editor</button>
+      </div>
+      <div class="me" id="me"></div>
+      <button class="btn ghost sm" style="color:#8a90a0;padding-left:0;margin-top:6px" id="signOut">Sign out</button>
+    </div>
+  </aside>
+  <main>
+    <div class="ribbon">Clickable mockup with sample headlines and sample data. Nothing is saved or sent.</div>
+    <div class="topbar" id="topbar"></div>
+    <div class="content" id="content"></div>
+  </main>
+</div>
+
+<div id="modalRoot"></div>
+<div id="toast"></div>
+
+<script>
+/* ======================= DATA ======================= */
+const REGIONS=[{id:'ap',label:'Andhra & Telangana'},{id:'india',label:'India'},{id:'world',label:'World'}];
+const TOPICS=['All','Politics','Business','Tech','Sports','Entertainment','Crime','Health','Weather'];
+const STATUSES=['New','Shortlisted','Scripting','Script ready','Approved','Used'];
+const TEAM=[
+  {id:'kiran',name:'Kiran',role:'Owner',email:'owner@example.com',color:'#c2410c'},
+  {id:'ravi',name:'Ravi',role:'Editor',email:'ravi@example.com',color:'#2563eb'},
+  {id:'sravani',name:'Sravani',role:'Editor',email:'sravani@example.com',color:'#7c3aed'},
+];
+const O=(n,t)=>({name:n,time:t});
+
+let stories=[
+ {id:1,region:'ap',topic:'Weather',title:'Heavy rain alert for coastal Andhra districts for the next 48 hours',summary:'Weather department warns of very heavy rain in several coastal districts; fishermen told not to go to sea.',outlets:[O('Eenadu','12 min'),O('Sakshi','15 min'),O('The Hindu','18 min'),O('IMD Amaravati','20 min'),O('Deccan Chronicle','24 min'),O('Times of India','31 min'),O('NDTV','38 min')],first:'40 min ago',viral:91,imp:88,status:'New',assignee:null,breaking:true,comments:[]},
+ {id:2,region:'ap',topic:'Tech',title:'Telangana releases draft IT policy to bring jobs to tier-2 cities',summary:'Draft policy offers incentives for IT companies that open offices outside Hyderabad, starting with Warangal and Karimnagar.',outlets:[O('The Hindu','1 h'),O('Deccan Chronicle','1 h'),O('Telangana Govt','2 h'),O('Sakshi','2 h')],first:'2 h ago',viral:64,imp:79,status:'Shortlisted',assignee:'ravi',breaking:false,comments:[{by:'kiran',t:'1 h ago',x:'Good for a Long video. Check which cities are named in the official draft.'}]},
+ {id:3,region:'ap',topic:'Business',title:'Amaravati capital works: tenders opened for three new building packages',summary:'State opens bids for three packages covering government buildings and roads in the capital region.',outlets:[O('Eenadu','3 h'),O('Andhra Jyothy','3 h'),O('The Hindu','4 h')],first:'4 h ago',viral:52,imp:70,status:'New',assignee:null,breaking:false,comments:[]},
+ {id:4,region:'ap',topic:'Entertainment',title:'Big-budget Telugu film sets an opening-day record in both states',summary:'Trade trackers report record first-day collections across Andhra Pradesh and Telangana.',outlets:[O('Sakshi','2 h'),O('Eenadu','2 h'),O('Times of India','3 h'),O('Hindustan Times','3 h'),O('Indian Express','4 h')],first:'5 h ago',viral:86,imp:41,status:'Scripting',assignee:'sravani',breaking:false,comments:[{by:'sravani',t:'40 min ago',x:'Doing a Short only. Waiting for official numbers from the producers.'}]},
+ {id:5,region:'ap',topic:'Crime',title:'Hyderabad police bust online loan-app fraud ring',summary:'Cyber crime police arrest several people accused of harassing borrowers through instant loan apps.',outlets:[O('Deccan Chronicle','5 h'),O('The Hindu','6 h')],first:'6 h ago',viral:47,imp:55,status:'New',assignee:null,breaking:false,comments:[]},
+ {id:6,region:'india',topic:'Tech',title:'ISRO announces next launch window from Sriharikota',summary:'The launch will carry a mix of Indian and commercial satellites. Rocket integration is complete.',outlets:[O('ISRO','1 h'),O('PIB','1 h'),O('The Hindu','1 h'),O('NDTV','2 h'),O('Indian Express','2 h'),O('Eenadu','2 h')],first:'2 h ago',viral:78,imp:83,status:'Script ready',assignee:'ravi',breaking:false,comments:[{by:'ravi',t:'25 min ago',x:'Long and Short both done. One claim still needs a second source, marked in the fact-check.'},{by:'kiran',t:'10 min ago',x:'Will review tonight.'}],script:'isro'},
+ {id:7,region:'india',topic:'Business',title:'RBI keeps repo rate unchanged, says it is watching food prices',summary:'Monetary policy committee holds rates; governor flags vegetable prices as a risk.',outlets:[O('RBI','30 min'),O('Economic Times','32 min'),O('Mint','35 min'),O('NDTV','40 min'),O('The Hindu','41 min'),O('Indian Express','45 min'),O('Hindustan Times','50 min')],first:'55 min ago',viral:74,imp:90,status:'New',assignee:null,breaking:true,comments:[]},
+ {id:8,region:'india',topic:'Politics',title:'Parliament winter session: Lok Sabha passes key bill after long debate',summary:'Bill passed by voice vote; opposition members walked out before the vote.',outlets:[O('PIB','3 h'),O('The Hindu','3 h'),O('Indian Express','3 h'),O('NDTV','4 h')],first:'4 h ago',viral:58,imp:76,status:'Approved',assignee:'sravani',breaking:false,comments:[]},
+ {id:9,region:'india',topic:'Sports',title:'India announce squad for the Test series against Australia',summary:'Two uncapped players named; selectors explain the choices at a press meet.',outlets:[O('ESPNcricinfo','2 h'),O('Times of India','2 h'),O('Hindustan Times','3 h')],first:'3 h ago',viral:81,imp:49,status:'Used',assignee:'ravi',breaking:false,comments:[],used:'Dec 17 · Short'},
+ {id:10,region:'world',topic:'Politics',title:'UN climate talks end with a new finance pledge for developing countries',summary:'Countries agree on a new climate finance target after talks run past the deadline.',outlets:[O('Reuters','1 h'),O('BBC World','1 h'),O('Al Jazeera','2 h'),O('The Guardian','2 h'),O('UN News','2 h'),O('AP News','2 h')],first:'3 h ago',viral:69,imp:84,status:'New',assignee:null,breaking:false,comments:[]},
+ {id:11,region:'world',topic:'Business',title:'US Federal Reserve decision moves global markets; rupee watched closely',summary:'Asian markets react to the Fed announcement; analysts discuss the effect on emerging-market currencies.',outlets:[O('Reuters','40 min'),O('BBC World','45 min'),O('AP News','50 min'),O('Mint','55 min'),O('Economic Times','1 h')],first:'1 h ago',viral:66,imp:80,status:'Shortlisted',assignee:null,breaking:false,comments:[]},
+ {id:12,region:'world',topic:'Tech',title:'New AI chip export rules announced; Indian tech firms study the impact',summary:'Rules change which advanced chips can be sold to which countries. MEA says India is in talks.',outlets:[O('Reuters','4 h'),O('The Guardian','5 h'),O('MEA India','5 h')],first:'5 h ago',viral:61,imp:73,status:'New',assignee:null,breaking:false,comments:[]},
+ {id:13,region:'world',topic:'Health',title:'WHO issues new guidance on a seasonal flu strain',summary:'Advice for travellers and hospitals; no travel restrictions recommended.',outlets:[O('UN News','6 h'),O('BBC World','6 h')],first:'6 h ago',viral:38,imp:58,status:'New',assignee:null,breaking:false,comments:[]},
+];
+
+const SCRIPTS={
+ isro:{format:'both',lang:'both',
+  long:[
+   {k:'Hook',d:'first 10–15 sec',te:'శ్రీహరికోట నుంచి మరో ముఖ్యమైన ప్రయోగానికి ఇస్రో సిద్ధమవుతోంది. ఈ ప్రయోగం ఎందుకు ఇంత ముఖ్యం? పూర్తి వివరాలు ఈ వీడియోలో.',en:'ISRO is getting ready for another important launch from Sriharikota. Why does this launch matter so much? Full details in this video.'},
+   {k:'Background',d:'',te:'శ్రీహరికోటలోని సతీష్ ధావన్ అంతరిక్ష కేంద్రం భారతదేశ ప్రధాన ప్రయోగ కేంద్రం. ఇది మన ఆంధ్రప్రదేశ్‌లోని తిరుపతి జిల్లాలో ఉంది.',en:'The Satish Dhawan Space Centre at Sriharikota is India\'s main launch site. It is in Tirupati district of our own Andhra Pradesh.'},
+   {k:'Timeline',d:'',te:'• ఈ నెల ప్రారంభంలో: ప్రయోగ తేదీ ప్రకటన\n• గత వారం: రాకెట్ అనుసంధానం పూర్తి\n• వచ్చే వారం: కౌంట్‌డౌన్ మొదలు',en:'• Early this month: launch date announced\n• Last week: rocket integration complete\n• Next week: countdown begins'},
+   {k:'India\'s angle',d:'',te:'ఈ ప్రయోగం విజయవంతమైతే, వాణిజ్య ఉపగ్రహ ప్రయోగాల మార్కెట్‌లో భారత్ స్థానం మరింత బలపడుతుంది.',en:'If it succeeds, India\'s place in the commercial satellite launch market gets stronger.'},
+   {k:'The other side\'s view',d:'',te:'అయితే, ప్రైవేట్ అంతరిక్ష సంస్థల నుంచి పోటీ పెరుగుతోందని, ఖర్చులు ఇంకా తగ్గాలని నిపుణులు అంటున్నారు.',en:'However, experts say competition from private space companies is rising and costs still need to come down.'},
+   {k:'What happens next',d:'',te:'కౌంట్‌డౌన్ మొదలైన వెంటనే లైవ్ అప్‌డేట్స్ అందిస్తాం. ఛానల్‌ను సబ్‌స్క్రైబ్ చేసుకోండి.',en:'We will bring live updates as soon as the countdown starts. Subscribe to the channel.'},
+  ],
+  short:[
+   {k:'Hook',d:'3 sec',te:'శ్రీహరికోట నుంచి ఇస్రో మరో రాకెట్!',en:'Another ISRO rocket from Sriharikota!'},
+   {k:'3 key facts',d:'',te:'1. ప్రయోగం వచ్చే వారం.\n2. రాకెట్ అనుసంధానం పూర్తయింది.\n3. వాణిజ్య ఉపగ్రహాలు కూడా వెళ్తున్నాయి.',en:'1. Launch is next week.\n2. Rocket integration is complete.\n3. Commercial satellites are on board too.'},
+   {k:'India\'s angle',d:'',te:'అంతరిక్ష మార్కెట్‌లో భారత్ వాటా పెరుగుతుంది.',en:'India\'s share of the space market grows.'},
+   {k:'Punchline',d:'',te:'మన ఆంధ్ర గడ్డ నుంచే అంతరిక్షానికి! 🚀',en:'To space, straight from Andhra soil! 🚀'},
+  ],
+  fc:[
+   {ok:true,c:'Sriharikota launch site is in Tirupati district, Andhra Pradesh.',s:'ISRO · The Hindu'},
+   {ok:true,c:'Rocket integration is complete.',s:'ISRO press release · PIB'},
+   {ok:false,c:'Launch is "next week".',s:'Only ISRO so far. Confirm the exact date before publishing.'},
+   {ok:true,c:'Commercial satellites are part of the payload.',s:'ISRO · NDTV · Indian Express'},
+  ]}
+};
+
+let sources=[
+ // Andhra & Telangana
+ {n:'Eenadu',d:'eenadu.net',type:'RSS',region:'ap',lang:'Telugu',topics:'All',every:10,on:true,items:142},
+ {n:'Sakshi',d:'sakshi.com',type:'RSS',region:'ap',lang:'Telugu',topics:'All',every:10,on:true,items:131},
+ {n:'Andhra Jyothy',d:'andhrajyothy.com',type:'Website',region:'ap',lang:'Telugu',topics:'All',every:15,on:true,items:96},
+ {n:'The Hindu – Andhra Pradesh',d:'thehindu.com',type:'RSS',region:'ap',lang:'English',topics:'All',every:10,on:true,items:38},
+ {n:'The Hindu – Telangana',d:'thehindu.com',type:'RSS',region:'ap',lang:'English',topics:'All',every:10,on:true,items:35},
+ {n:'Deccan Chronicle – Hyderabad',d:'deccanchronicle.com',type:'RSS',region:'ap',lang:'English',topics:'All',every:15,on:true,items:44},
+ {n:'Times of India – Hyderabad',d:'timesofindia.indiatimes.com',type:'RSS',region:'ap',lang:'English',topics:'All',every:15,on:true,items:52},
+ {n:'AP Government press releases',d:'ap.gov.in',type:'Official',region:'ap',lang:'English',topics:'Politics, Business',every:30,on:true,items:9},
+ {n:'Telangana Government press releases',d:'telangana.gov.in',type:'Official',region:'ap',lang:'English',topics:'Politics, Business',every:30,on:true,items:7},
+ {n:'IMD – Amaravati & Hyderabad',d:'mausam.imd.gov.in',type:'Official',region:'ap',lang:'English',topics:'Weather',every:30,on:true,items:4},
+ // India
+ {n:'PIB (Press Information Bureau)',d:'pib.gov.in',type:'Official',region:'india',lang:'English',topics:'All',every:15,on:true,items:61},
+ {n:'The Hindu – National',d:'thehindu.com',type:'RSS',region:'india',lang:'English',topics:'All',every:10,on:true,items:88},
+ {n:'Indian Express',d:'indianexpress.com',type:'RSS',region:'india',lang:'English',topics:'All',every:10,on:true,items:104},
+ {n:'NDTV',d:'ndtv.com',type:'RSS',region:'india',lang:'English',topics:'All',every:10,on:true,items:97},
+ {n:'Hindustan Times',d:'hindustantimes.com',type:'RSS',region:'india',lang:'English',topics:'All',every:10,on:true,items:110},
+ {n:'Economic Times',d:'economictimes.indiatimes.com',type:'RSS',region:'india',lang:'English',topics:'Business',every:15,on:true,items:73},
+ {n:'Mint',d:'livemint.com',type:'RSS',region:'india',lang:'English',topics:'Business',every:15,on:true,items:58},
+ {n:'ISRO',d:'isro.gov.in',type:'Official',region:'india',lang:'English',topics:'Tech',every:60,on:true,items:2},
+ {n:'RBI press releases',d:'rbi.org.in',type:'Official',region:'india',lang:'English',topics:'Business',every:30,on:true,items:5},
+ {n:'ESPNcricinfo',d:'espncricinfo.com',type:'RSS',region:'india',lang:'English',topics:'Sports',every:15,on:true,items:40},
+ // World
+ {n:'Reuters – World',d:'reuters.com',type:'Website',region:'world',lang:'English',topics:'All',every:10,on:true,items:120},
+ {n:'BBC News – World',d:'bbc.com',type:'RSS',region:'world',lang:'English',topics:'All',every:10,on:true,items:66},
+ {n:'Al Jazeera',d:'aljazeera.com',type:'RSS',region:'world',lang:'English',topics:'All',every:10,on:true,items:58},
+ {n:'AP News',d:'apnews.com',type:'Website',region:'world',lang:'English',topics:'All',every:10,on:true,items:90},
+ {n:'The Guardian – World',d:'theguardian.com',type:'RSS',region:'world',lang:'English',topics:'All',every:15,on:true,items:47},
+ {n:'UN News',d:'news.un.org',type:'Official',region:'world',lang:'English',topics:'Politics, Health',every:60,on:true,items:11},
+ {n:'Ministry of External Affairs',d:'mea.gov.in',type:'Official',region:'world',lang:'English',topics:'Politics',every:30,on:true,items:6},
+ {n:'GDELT global news monitor',d:'gdeltproject.org',type:'GDELT',region:'all',lang:'Any',topics:'All',every:15,on:true,items:2400},
+];
+
+/* ======================= STATE ======================= */
+const S={role:'owner',view:'desk',region:'ap',topic:'All',status:'All',q:'',sel:null,scriptId:null,scriptTab:'long',showEn:true,editing:false,srcRegion:'all',srcType:'all',scriptFilter:'All',dismissed:new Set()};
+const me=()=>S.role==='owner'?TEAM[0]:TEAM[1];
+const member=id=>TEAM.find(t=>t.id===id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const stCls=s=>'st-'+s.replace(' ','-');
+const av=(m,sz)=>`<span class="avatar" style="background:${m.color}${sz?';width:'+sz+'px;height:'+sz+'px':''}">${m.name[0]}</span>`;
+const $=s=>document.querySelector(s);
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),2600)}
+
+/* ======================= LOGIN ======================= */
+let loginMode='magic';
+document.querySelectorAll('[data-login]').forEach(b=>b.onclick=()=>{
+  loginMode=b.dataset.login;
+  document.querySelectorAll('[data-login]').forEach(x=>x.classList.toggle('on',x===b));
+  $('#pwWrap').classList.toggle('hidden',loginMode!=='password');
+  $('#loginBtn').textContent=loginMode==='password'?'Sign in':'Send sign-in link';
+  $('#sentMsg').classList.add('hidden');
+});
+$('#loginBtn').onclick=()=>{ if(loginMode==='password') enter(); else $('#sentMsg').classList.remove('hidden'); };
+$('#openLink').onclick=enter;
+function enter(){ $('#login').classList.add('hidden'); $('#app').classList.remove('hidden'); render(); }
+$('#signOut').onclick=()=>{ $('#app').classList.add('hidden'); $('#login').classList.remove('hidden'); $('#sentMsg').classList.add('hidden'); };
+document.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>{
+  S.role=b.dataset.role; document.querySelectorAll('[data-role]').forEach(x=>x.classList.toggle('on',x===b));
+  toast('Now viewing as '+me().name+' ('+me().role+')'); render();
+});
+
+/* ======================= RENDER ======================= */
+function render(){ renderNav(); renderMe(); renderTop(); renderContent(); }
+
+function renderNav(){
+  const scripts=stories.filter(s=>s.script||['Script ready','Approved','Used'].includes(s.status)).length;
+  const items=[['desk','📰','News desk',stories.filter(s=>s.status==='New').length],['scripts','📝','Scripts',scripts],['sources','🔗','Sources',sources.length],['alerts','🔔','Alerts & Telegram',''],['team','👥','Team',TEAM.length]];
+  $('#nav').innerHTML=items.map(([id,ic,l,c])=>`<button data-view="${id}" class="${S.view===id||(S.view==='script'&&id==='scripts')?'on':''}"><span>${ic}</span>${l}${c!==''?`<span class="count">${c}</span>`:''}</button>`).join('');
+  $('#nav').querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{S.view=b.dataset.view;render()});
+}
+function renderMe(){ const m=me(); $('#me').innerHTML=`${av(m)}<div><div style="color:#fff">${m.name}</div><div style="color:#8a90a0">${m.role}</div></div>`; }
+
+function renderTop(){
+  const t=$('#topbar');
+  if(S.view==='desk'){
+    t.innerHTML=`<div class="tabs">${REGIONS.map(r=>`<button data-region="${r.id}" class="${S.region===r.id?'on':''}">${r.label}<span class="n">${stories.filter(s=>s.region===r.id&&s.status!=='Used').length}</span></button>`).join('')}</div>
+      <input class="inp search" id="q" placeholder="Search stories…" value="${esc(S.q)}">`;
+    t.querySelectorAll('[data-region]').forEach(b=>b.onclick=()=>{S.region=b.dataset.region;S.sel=null;render()});
+    $('#q').oninput=e=>{S.q=e.target.value;renderContent()};
+  } else {
+    const titles={scripts:'Scripts',script:'Script',sources:'Sources',alerts:'Alerts & Telegram',team:'Team'};
+    t.innerHTML=`<h2>${titles[S.view]}</h2>`;
+  }
+}
+
+function renderContent(){
+  const c=$('#content');
+  ({desk:renderDesk,scripts:renderScripts,script:renderScript,sources:renderSources,alerts:renderAlerts,team:renderTeam})[S.view](c);
+}
+
+/* ---------- DESK ---------- */
+function filtered(){
+  return stories.filter(s=>s.region===S.region&&(S.topic==='All'||s.topic===S.topic)&&(S.status==='All'||s.status===S.status)&&(!S.q||s.title.toLowerCase().includes(S.q.toLowerCase())))
+    .sort((a,b)=>(b.viral+b.imp)-(a.viral+a.imp));
+}
+function renderDesk(c){
+  const list=filtered();
+  if(!S.sel||!list.find(s=>s.id===S.sel)) S.sel=list[0]?.id??null;
+  const br=stories.find(s=>s.region===S.region&&s.breaking&&!S.dismissed.has(s.id)&&s.status==='New');
+  c.innerHTML=`
+   ${br?`<div class="breaking"><span class="tag">BREAKING</span><div class="t">${esc(br.title)}<div class="meta">${br.outlets.length} major outlets in the last hour · also sent to Telegram</div></div>
+     <button class="btn sm" data-a="shortlist" data-id="${br.id}">Shortlist</button><button class="btn sm primary" data-a="write" data-id="${br.id}">Write script</button><button class="btn sm ghost" data-a="ignore" data-id="${br.id}">Ignore</button></div>`:''}
+   <div class="filters">
+     ${TOPICS.map(t=>`<button class="chip ${S.topic===t?'on':''}" data-topic="${t}">${t}</button>`).join('')}
+     <select class="inp" style="width:auto" id="stf"><option>All</option>${STATUSES.map(s=>`<option ${S.status===s?'selected':''}>${s}</option>`).join('')}</select>
+   </div>
+   <div class="desk">
+     <div class="list">${list.length?list.map(card).join(''):`<div class="empty">No stories match these filters.</div>`}</div>
+     <div>${S.sel?detail(stories.find(s=>s.id===S.sel)):''}</div>
+   </div>`;
+  c.querySelectorAll('[data-topic]').forEach(b=>b.onclick=()=>{S.topic=b.dataset.topic;renderContent()});
+  $('#stf').onchange=e=>{S.status=e.target.value;renderContent()};
+  if(S.status!=='All') $('#stf').value=S.status;
+  c.querySelectorAll('.card').forEach(el=>el.onclick=()=>{S.sel=+el.dataset.id;renderContent()});
+  bindActions(c);
+}
+function card(s){
+  const a=s.assignee&&member(s.assignee);
+  return `<div class="card ${S.sel===s.id?'sel':''}" data-id="${s.id}">
+    <div class="top">${s.breaking?'<span class="pill" style="background:var(--red);color:#fff">Breaking</span>':''}<span class="topic">${s.topic}</span><span>${s.outlets.length} outlets · first seen ${s.first}</span></div>
+    <h3>${esc(s.title)}</h3>
+    <div class="bot"><span class="score v" title="Viral score">🔥 ${s.viral}</span><span class="score i" title="Importance score">★ ${s.imp}</span><span class="pill ${stCls(s.status)}">${s.status}</span>
+      ${a?`<span class="lock">🔒 ${av(a)}${a.name}</span>`:''}</div></div>`;
+}
+function detail(s){
+  const a=s.assignee&&member(s.assignee); const cur=STATUSES.indexOf(s.status); const isOwner=S.role==='owner';
+  const lockedByOther=a&&a.id!==me().id;
+  return `<div class="panel">
+   <div class="hd"><div class="row"><span class="topic">${REGIONS.find(r=>r.id===s.region).label} · ${s.topic}</span><span class="pill ${stCls(s.status)}">${s.status}</span><span class="muted" style="margin-left:auto;font-size:12px">first seen ${s.first}</span></div>
+     <h2>${esc(s.title)}</h2><p>${esc(s.summary)}</p>
+     <div class="row" style="margin-top:10px"><span class="score v">🔥 Viral ${s.viral}</span><span class="score i">★ Importance ${s.imp}</span></div></div>
+   <div class="sec"><h4>Actions</h4><div class="actions">
+     ${s.status==='New'?`<button class="btn" data-a="shortlist" data-id="${s.id}">Shortlist</button>`:''}
+     ${s.script?`<button class="btn blue" data-a="open" data-id="${s.id}">Open script</button>`:`<button class="btn primary" data-a="write" data-id="${s.id}" ${lockedByOther?'disabled title="Locked: assigned to '+a.name+'"':''}>Write script</button>`}
+     <select class="inp" style="width:auto" data-a="assign" data-id="${s.id}" ${!isOwner&&lockedByOther?'disabled':''}>
+       <option value="">Assign to…</option>${TEAM.map(m=>`<option value="${m.id}" ${s.assignee===m.id?'selected':''}>${m.name} (${m.role})</option>`).join('')}</select>
+     ${s.status==='New'?`<button class="btn ghost" data-a="ignore" data-id="${s.id}">Ignore</button>`:''}
+   </div>${a?`<div class="note">🔒 Locked to <b>${a.name}</b>. Only ${a.name} can write the script${isOwner?'; as owner you can reassign it.':'.'}</div>`:''}</div>
+   <div class="sec"><h4>Status</h4><div class="stepper">${STATUSES.map((st,i)=>{const ownerOnly=(st==='Approved'||st==='Used')&&!isOwner;return `<button class="${i<cur?'done':i===cur?'cur':''}" data-a="status" data-id="${s.id}" data-st="${st}" ${ownerOnly?'disabled title="Owner only"':''}>${st}</button>`}).join('')}</div>
+     ${!isOwner?'<div class="note">Approved and Used can only be set by the owner.</div>':''}</div>
+   <div class="sec"><h4>Covered by ${s.outlets.length} outlets</h4><div class="outlets">${s.outlets.map(o=>`<div>${o.name}<span>${o.time} ago</span></div>`).join('')}</div></div>
+   <div class="sec"><h4>Comments</h4><div class="comments">${s.comments.length?s.comments.map(cm=>{const m=member(cm.by);return `<div class="cm">${av(m)}<div class="b"><b>${m.name}</b><span class="tm">${m.role} · ${cm.t}</span><p>${esc(cm.x)}</p></div></div>`}).join(''):'<div class="muted">No comments yet.</div>'}</div>
+     <div class="row"><input class="inp" id="cmIn" placeholder="Write a note for the team…"><button class="btn" data-a="comment" data-id="${s.id}">Post</button></div></div>
+  </div>`;
+}
+
+/* ---------- actions ---------- */
+function bindActions(root){
+  root.querySelectorAll('[data-a]').forEach(el=>{
+    const ev=el.tagName==='SELECT'?'onchange':'onclick';
+    el[ev]=e=>{e.stopPropagation();act(el.dataset.a,+el.dataset.id,el)};
+  });
+}
+function act(a,id,el){
+  const s=stories.find(x=>x.id===id);
+  if(a==='shortlist'){s.status='Shortlisted';S.sel=id;toast('Shortlisted');}
+  if(a==='ignore'){S.dismissed.add(id);if(s.status==='New'){stories=stories.filter(x=>x.id!==id);S.sel=null;}toast('Ignored. It won\'t alert again.');}
+  if(a==='assign'){const m=member(el.value);s.assignee=el.value||null;toast(m?`Assigned to ${m.name}. Story is now locked to them.`:'Unassigned');}
+  if(a==='status'){s.status=el.dataset.st;if(s.status==='Used')s.used='Today';toast('Status: '+s.status);}
+  if(a==='comment'){const v=$('#cmIn').value.trim();if(!v)return;s.comments.push({by:me().id,t:'just now',x:v});}
+  if(a==='write'){const asg=s.assignee&&member(s.assignee);if(asg&&asg.id!==me().id){toast('Locked: assigned to '+asg.name);return;}openWrite(s);return;}
+  if(a==='open'){S.scriptId=id;S.view='script';S.scriptTab=s.script.format==='short'?'short':'long';}
+  if(a==='approve'){s.status='Approved';toast('Approved. Telegram: team notified.');}
+  if(a==='sendapproval'){toast('Sent to Kiran for approval (Telegram + email).');}
+  if(a==='used'){s.status='Used';s.used='Today';toast('Marked as used. Added to history.');}
+  render();
+}
+
+/* ---------- WRITE SCRIPT MODAL ---------- */
+function openWrite(s){
+  let fmt='both',lang='te';
+  const root=$('#modalRoot');
+  const draw=()=>{root.innerHTML=`<div class="overlay"><div class="modal">
+    <div class="mh"><h3>Write script</h3><button class="btn ghost sm" id="mx">✕</button></div>
+    <div class="mb"><div class="muted" style="margin-bottom:14px">${esc(s.title)}</div>
+      <label class="f" style="margin-top:0">Length</label>
+      <div class="opts">${[['long','Long','8–15 min · hook, background, timeline, India\'s angle, other side, what\'s next'],['short','Short','60 sec · 3-sec hook, 3 facts, India\'s angle, punchline'],['both','Both','Long and Short from the same research']].map(([v,l,d])=>`<button class="opt ${fmt===v?'on':''}" data-fmt="${v}"><b>${l}</b><small>${d}</small></button>`).join('')}</div>
+      <label class="f">Language</label>
+      <div class="opts">${[['te','Telugu','With English check view beside it'],['en','English','English script only'],['both','Telugu + English','Two full scripts, one per language']].map(([v,l,d])=>`<button class="opt ${lang===v?'on':''}" data-lang="${v}"><b>${l}</b><small>${d}</small></button>`).join('')}</div>
+      <div id="prog" class="hidden"><div class="progress"><i id="bar"></i></div><div class="muted" id="ptxt">Reading sources…</div></div>
+    </div>
+    <div class="mf"><button class="btn" id="mc">Cancel</button><button class="btn primary" id="go">Write script</button></div></div></div>`;
+    root.querySelectorAll('[data-fmt]').forEach(b=>b.onclick=()=>{fmt=b.dataset.fmt;draw()});
+    root.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{lang=b.dataset.lang;draw()});
+    $('#mx').onclick=$('#mc').onclick=()=>root.innerHTML='';
+    $('#go').onclick=run;
+  };
+  const run=()=>{
+    $('#prog').classList.remove('hidden');$('#go').disabled=true;
+    s.status='Scripting'; if(!s.assignee) s.assignee=me().id;
+    const steps=['Reading sources…','Checking facts across outlets…','Writing '+(lang==='en'?'English':'Telugu')+' script…','Preparing fact-check report…','Done'];
+    let i=0;const tick=()=>{ $('#bar').style.width=((i+1)/steps.length*100)+'%'; $('#ptxt').textContent=steps[i]; i++;
+      if(i<steps.length) setTimeout(tick,450); else setTimeout(()=>{
+        s.script=makeScript(s,fmt,lang); s.status='Script ready';
+        root.innerHTML=''; S.scriptId=s.id; S.view='script'; S.scriptTab=fmt==='short'?'short':'long'; render();
+        toast('Script ready. Telegram: “Script ready” message sent with review link.');
+      },400)};
+    tick();
+  };
+  draw();
+}
+function makeScript(s,format,lang){
+  const ph=(k)=>({te:`(AI తెలుగు స్క్రిప్ట్ — ${k})`,en:`(AI-written English text for “${k}” appears here in Phase 3.)`});
+  return {format,lang,custom:true,
+    long:['Hook','Background','Timeline','India\'s angle','The other side\'s view','What happens next'].map(k=>({k,d:'',...ph(k)})),
+    short:['Hook','3 key facts','India\'s angle','Punchline'].map(k=>({k,d:k==='Hook'?'3 sec':'',...ph(k)})),
+    fc:[{ok:true,c:'Main event confirmed by '+s.outlets.length+' outlets.',s:s.outlets.slice(0,3).map(o=>o.name).join(' · ')},{ok:false,c:'Numbers and dates are checked against official sources in Phase 3.',s:'Fact-check runs automatically after writing.'}]};
+}
+
+/* ---------- SCRIPTS LIST ---------- */
+function renderScripts(c){
+  const rows=stories.filter(s=>s.script||['Script ready','Approved','Used'].includes(s.status)).filter(s=>S.scriptFilter==='All'||s.status===S.scriptFilter);
+  c.innerHTML=`<div class="toolbar">${['All','Scripting','Script ready','Approved','Used'].map(f=>`<button class="chip ${S.scriptFilter===f?'on':''}" data-sf="${f}">${f==='Used'?'Used (history)':f}</button>`).join('')}</div>
+   <table class="tbl"><thead><tr><th>Story</th><th>Region</th><th>Format</th><th>Language</th><th>Writer</th><th>Status</th><th></th></tr></thead><tbody>
+   ${rows.length?rows.map(s=>{const a=s.assignee&&member(s.assignee);const sc=s.script&&(typeof s.script==='string'?SCRIPTS[s.script]:s.script);
+     return `<tr><td style="max-width:380px"><b>${esc(s.title)}</b>${s.used?`<div class="dom">Used: ${s.used}</div>`:''}</td><td>${REGIONS.find(r=>r.id===s.region).label}</td>
+     <td>${sc?{long:'Long',short:'Short',both:'Long + Short'}[sc.format]:'—'}</td><td>${sc?{te:'Telugu',en:'English',both:'Telugu + English'}[sc.lang]:'—'}</td>
+     <td>${a?`<span class="row">${av(a)}${a.name}</span>`:'—'}</td><td><span class="pill ${stCls(s.status)}">${s.status}</span></td>
+     <td>${sc?`<button class="btn sm" data-a="open" data-id="${s.id}">Open</button>`:''}</td></tr>`}).join(''):`<tr><td colspan="7" class="muted" style="text-align:center;padding:30px">Nothing here yet.</td></tr>`}
+   </tbody></table>`;
+  c.querySelectorAll('[data-sf]').forEach(b=>b.onclick=()=>{S.scriptFilter=b.dataset.sf;renderContent()});
+  // normalise string script refs
+  stories.forEach(s=>{if(typeof s.script==='string')s.script=SCRIPTS[s.script]});
+  bindActions(c);
+}
+
+/* ---------- SCRIPT EDITOR ---------- */
+function renderScript(c){
+  const s=stories.find(x=>x.id===S.scriptId); if(typeof s.script==='string') s.script=SCRIPTS[s.script];
+  const sc=s.script; const isOwner=S.role==='owner';
+  const tabs=sc.format==='both'?['long','short']:[sc.format];
+  if(!tabs.includes(S.scriptTab)) S.scriptTab=tabs[0];
+  const blocks=sc[S.scriptTab];
+  // column layout by language
+  let cols; if(sc.lang==='en') cols=[['en','English script']];
+  else if(sc.lang==='te') cols=S.showEn?[['te','Telugu script'],['en','English check view']]:[['te','Telugu script']];
+  else cols=S.showEn?[['te','Telugu script'],['en','English script']]:[['te','Telugu script']];
+  const one=cols.length===1;
+  c.innerHTML=`
+   <div class="script-head"><button class="btn sm" id="back">← Scripts</button><h2>${esc(s.title)}</h2><span class="pill ${stCls(s.status)}">${s.status}</span></div>
+   ${sc.custom?`<div class="breaking" style="background:var(--amber-soft);border-color:#f3dcae"><div class="t" style="font-weight:500">Mockup: this story shows placeholder text. Open the ISRO story in the India tab to see a full sample Telugu script.</div></div>`:''}
+   <div class="toolbar">
+     <div class="subtabs" style="margin:0">${tabs.map(t=>`<button class="chip ${S.scriptTab===t?'on':''}" data-tab="${t}">${t==='long'?'Long · 8–15 min':'Short · 60 sec'}</button>`).join('')}</div>
+     <span class="grow"></span>
+     ${sc.lang!=='en'?`<span class="toggle" id="enT"><span class="sw ${S.showEn?'on':''}"></span>${sc.lang==='both'?'Show English script':'English check view'}</span>`:''}
+     <button class="btn sm" id="edit">${S.editing?'✓ Done editing':'✎ Edit'}</button>
+   </div>
+   <div class="script-grid"><div>
+     <div class="colhead ${one?'one':''}">${cols.map(c=>`<div>${c[1]}</div>`).join('')}</div>
+     ${blocks.map(b=>`<div class="sblock"><div class="lab">${esc(b.k)}${b.d?`<span>${b.d}</span>`:''}</div>
+       <div class="cols ${one?'one':''}">${cols.map(([l])=>`<div class="col ${l==='te'?'te':''}" contenteditable="${S.editing}">${esc(b[l])}</div>`).join('')}</div></div>`).join('')}
+   </div>
+   <div>
+     <div class="box"><div class="bh"><h3>Fact-check report</h3><p>${sc.fc.filter(f=>f.ok).length} of ${sc.fc.length} claims confirmed</p></div>
+       <div class="fc" style="border:0;box-shadow:none">${sc.fc.map(f=>`<div class="it"><span class="${f.ok?'ok':'warn'}">${f.ok?'✓ Confirmed':'⚠ Check'}</span> ${esc(f.c)}<div class="src">${esc(f.s)}</div></div>`).join('')}</div></div>
+     <div class="box"><div class="bh"><h3>Next step</h3></div><div class="bb" style="display:flex;flex-direction:column;gap:8px">
+       ${s.status==='Script ready'?(isOwner?`<button class="btn green" data-a="approve" data-id="${s.id}">✓ Approve script</button>`:`<button class="btn blue" data-a="sendapproval" data-id="${s.id}">Send to owner for approval</button><div class="note" style="margin:0">Only the owner can approve.</div>`):''}
+       ${s.status==='Approved'?`<button class="btn" data-a="used" data-id="${s.id}" ${isOwner?'':'disabled'}>Mark as used in a video</button>`:''}
+       ${s.status==='Used'?`<div class="muted">Used in a video · ${s.used||''}</div>`:''}
+       <button class="btn" id="copy">Copy script text</button>
+     </div></div>
+   </div></div>`;
+  $('#back').onclick=()=>{S.view='scripts';S.editing=false;render()};
+  c.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{S.scriptTab=b.dataset.tab;renderContent()});
+  if($('#enT')) $('#enT').onclick=()=>{S.showEn=!S.showEn;renderContent()};
+  $('#edit').onclick=()=>{ if(S.editing){ // save edits
+      c.querySelectorAll('.sblock').forEach((bl,i)=>bl.querySelectorAll('.col').forEach((col,j)=>{blocks[i][cols[j][0]]=col.innerText}));
+      toast('Script saved'); }
+    S.editing=!S.editing; renderContent(); };
+  $('#copy').onclick=()=>{navigator.clipboard?.writeText(blocks.map(b=>b.k+'\n'+b[cols[0][0]]).join('\n\n'));toast('Copied')};
+  bindActions(c);
+}
+
+/* ---------- SOURCES ---------- */
+function renderSources(c){
+  const rl={ap:'Andhra & Telangana',india:'India',world:'World',all:'All tabs'};
+  const rows=sources.map((s,i)=>({...s,i})).filter(s=>(S.srcRegion==='all'||s.region===S.srcRegion||s.region==='all')&&(S.srcType==='all'||s.type===S.srcType));
+  c.innerHTML=`<div class="toolbar">
+     <select class="inp" style="width:auto" id="sr"><option value="all">All tabs</option>${REGIONS.map(r=>`<option value="${r.id}" ${S.srcRegion===r.id?'selected':''}>${r.label}</option>`).join('')}</select>
+     <select class="inp" style="width:auto" id="sty"><option value="all">All types</option>${['RSS','Website','Official','GDELT'].map(t=>`<option ${S.srcType===t?'selected':''}>${t}</option>`).join('')}</select>
+     <span class="muted">${rows.length} sources · ${sources.filter(s=>s.on).length} on</span><span class="grow"></span>
+     <button class="btn primary" id="addSrc">+ Add source</button></div>
+   <table class="tbl"><thead><tr><th>Source</th><th>Type</th><th>Tab</th><th>Language</th><th>Topics</th><th>Checked every</th><th>Items today</th><th>On</th><th></th></tr></thead><tbody>
+   ${rows.map(s=>`<tr style="${s.on?'':'opacity:.5'}"><td><b>${esc(s.n)}</b><div class="dom">${esc(s.d)}</div></td><td><span class="type ${s.type}">${s.type}</span></td><td>${rl[s.region]}</td><td>${s.lang}</td><td>${esc(s.topics)}</td><td>${s.every} min</td><td>${s.items.toLocaleString()}</td>
+     <td><span class="toggle" data-tog="${s.i}"><span class="sw ${s.on?'on':''}"></span></span></td>
+     <td><button class="btn sm ghost" data-test="${s.i}">Test</button>${s.custom?`<button class="btn sm ghost" data-del="${s.i}" style="color:var(--red)">Remove</button>`:''}</td></tr>`).join('')}
+   </tbody></table>
+   <div class="note">GDELT watches thousands of outlets worldwide and is used to count how many outlets cover a story (for viral scoring), not shown as stories by itself.</div>`;
+  $('#sr').onchange=e=>{S.srcRegion=e.target.value;renderContent()};
+  $('#sty').onchange=e=>{S.srcType=e.target.value;renderContent()};
+  c.querySelectorAll('[data-tog]').forEach(b=>b.onclick=()=>{const s=sources[+b.dataset.tog];s.on=!s.on;toast(s.n+(s.on?' turned on':' turned off'));render()});
+  c.querySelectorAll('[data-test]').forEach(b=>b.onclick=()=>{const s=sources[+b.dataset.test];toast(`Test: ${s.n} returned ${Math.max(3,Math.round(s.items/8))} recent items`)});
+  c.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const s=sources[+b.dataset.del];sources.splice(+b.dataset.del,1);toast(s.n+' removed');render()});
+  $('#addSrc').onclick=openAddSource;
+}
+function openAddSource(){
+  const root=$('#modalRoot');
+  root.innerHTML=`<div class="overlay"><div class="modal">
+   <div class="mh"><h3>Add a news source</h3><button class="btn ghost sm" id="mx">✕</button></div>
+   <div class="mb">
+     <label class="f" style="margin-top:0">Source name</label><input class="inp" id="sn" placeholder="e.g. Namasthe Telangana">
+     <label class="f">Website or RSS feed link</label><input class="inp" id="su" placeholder="https://…">
+     <div class="note" style="margin-top:6px">Paste a website link and the desk will look for its RSS feed. If there is none, it reads the page directly.</div>
+     <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div><label class="f">Type</label><select class="inp" id="st"><option>RSS</option><option>Website</option><option>Official</option></select></div>
+      <div><label class="f">Show in tab</label><select class="inp" id="sreg">${REGIONS.map(r=>`<option value="${r.id}">${r.label}</option>`).join('')}</select></div>
+      <div><label class="f">Language</label><select class="inp" id="sl"><option>Telugu</option><option>English</option><option>Hindi</option></select></div>
+      <div><label class="f">Check every</label><select class="inp" id="se"><option value="10">10 min</option><option value="15" selected>15 min</option><option value="30">30 min</option><option value="60">1 hour</option></select></div>
+     </div>
+     <label class="f">Topics</label><div class="row" style="flex-wrap:wrap">${TOPICS.map(t=>`<button class="chip ${t==='All'?'on':''}" data-tp="${t}">${t}</button>`).join('')}</div>
+     <div id="tres" class="sent hidden"></div>
+   </div>
+   <div class="mf"><button class="btn" id="tst">Test link</button><span style="flex:1"></span><button class="btn" id="mc">Cancel</button><button class="btn primary" id="sv">Add source</button></div></div></div>`;
+  const sel=new Set(['All']);
+  root.querySelectorAll('[data-tp]').forEach(b=>b.onclick=()=>{const t=b.dataset.tp;
+    if(t==='All'){sel.clear();sel.add('All')}else{sel.delete('All');sel.has(t)?sel.delete(t):sel.add(t);if(!sel.size)sel.add('All')}
+    root.querySelectorAll('[data-tp]').forEach(x=>x.classList.toggle('on',sel.has(x.dataset.tp)))});
+  $('#mx').onclick=$('#mc').onclick=()=>root.innerHTML='';
+  $('#tst').onclick=()=>{const u=$('#su').value.trim();const r=$('#tres');r.classList.remove('hidden');
+    if(!u){r.style.background='var(--red-soft)';r.style.color='var(--red)';r.textContent='Enter a link first.';return}
+    r.style.background='';r.style.color='';r.textContent='✓ Feed found: 25 recent items. Latest item 8 minutes ago.'};
+  $('#sv').onclick=()=>{const n=$('#sn').value.trim(),u=$('#su').value.trim();
+    if(!n||!u){toast('Add a name and a link');return}
+    let d=u;try{d=new URL(u.startsWith('http')?u:'https://'+u).hostname.replace(/^www\./,'')}catch(e){}
+    sources.unshift({n,d,type:$('#st').value,region:$('#sreg').value,lang:$('#sl').value,topics:[...sel].join(', '),every:+$('#se').value,on:true,items:0,custom:true});
+    root.innerHTML='';S.srcRegion='all';S.srcType='all';render();toast(n+' added. First fetch in a minute.')};
+}
+
+/* ---------- ALERTS & TELEGRAM ---------- */
+function renderAlerts(c){
+  c.innerHTML=`<div class="two"><div>
+   <div class="box"><div class="bh"><h3>Telegram bot</h3><p>Create a bot with @BotFather, then paste its token and the group where alerts go.</p></div><div class="bb">
+     <label class="f" style="margin-top:0">Bot token</label><input class="inp" type="password" placeholder="Paste the token from @BotFather">
+     <label class="f">Group or chat</label><input class="inp" placeholder="Group ID, e.g. -1001234567890">
+     <div class="note">Add the bot to your team group first, then press Find groups.</div>
+     <div class="row" style="margin-top:12px"><button class="btn sm" id="fg">Find groups</button><button class="btn sm" id="tm">Send test message</button></div></div></div>
+   <div class="box"><div class="bh"><h3>Breaking alerts</h3><p>Sent to the dashboard and Telegram.</p></div><div class="bb">
+     <div class="inline">Alert when a story is covered by <input class="inp num" value="5"> or more major outlets within <input class="inp num" value="60"> minutes.</div>
+     <div class="inline">Each alert has buttons: <span class="topic">Shortlist</span><span class="topic">Write script</span><span class="topic">Ignore</span></div></div></div>
+   <div class="box"><div class="bh"><h3>Quiet hours</h3></div><div class="bb">
+     <div class="inline">No alerts from <input class="inp" type="time" value="23:00"> to <input class="inp" type="time" value="06:00"></div>
+     <div class="inline">Except very big news: <input class="inp num" value="10"> or more outlets within <input class="inp num" value="60"> minutes.</div></div></div>
+   <div class="box"><div class="bh"><h3>Morning digest</h3></div><div class="bb">
+     <div class="inline">Send at <input class="inp" type="time" value="08:00"> with the top <input class="inp num" value="3"> stories from each tab.</div></div></div>
+   <div class="box"><div class="bh"><h3>Script ready</h3></div><div class="bb">
+     <div class="inline">When a script is ready, notify the owner by
+       <span class="toggle tgl"><span class="sw on"></span>Telegram</span>
+       <span class="toggle tgl"><span class="sw on"></span>Email</span></div></div></div>
+   <button class="btn primary" id="saveAl">Save settings</button>
+  </div>
+  <div><div class="muted" style="margin-bottom:8px;font-weight:600">Preview: how the messages look in Telegram</div>
+   <div class="tg"><div class="hdr"><div class="bot">ND</div>News Desk Bot</div>
+    <div><div class="bubble">🚨 <b>BREAKING</b> · Andhra & Telangana<br>Heavy rain alert for coastal Andhra districts for the next 48 hours<br><span style="color:#667">7 outlets in 40 min · 🔥 91 · ★ 88</span><div class="tm">10:42</div></div>
+      <div class="ikb"><span>Shortlist</span><span>Write script</span><span>Ignore</span></div></div>
+    <div><div class="bubble">☀️ <b>Morning digest</b> · Dec 18<br><br><b>Andhra & Telangana</b><br>1. Heavy rain alert for coastal Andhra<br>2. Telangana draft IT policy<br>3. Telugu film opening record<br><br><b>India</b><br>1. RBI keeps repo rate unchanged<br>2. ISRO next launch window<br>3. Lok Sabha passes key bill<br><br><b>World</b><br>1. UN climate finance pledge<br>2. Fed decision moves markets<br>3. AI chip export rules<div class="tm">08:00</div></div>
+      <div class="ikb one"><span>Open the desk</span></div></div>
+    <div><div class="bubble">📝 <b>Script ready</b> · Long + Short · Telugu<br>ISRO announces next launch window from Sriharikota<br>Written by Ravi · 3 of 4 facts confirmed<div class="tm">11:15</div></div>
+      <div class="ikb one"><span>Review script</span></div></div>
+   </div></div></div>`;
+  $('#fg').onclick=()=>toast('Found 1 group: “News Desk Team”');
+  $('#tm').onclick=()=>toast('Test message sent to Telegram (demo)');
+  $('#saveAl').onclick=()=>toast('Alert settings saved');
+  c.querySelectorAll('.tgl').forEach(t=>t.onclick=()=>t.querySelector('.sw').classList.toggle('on'));
+}
+
+/* ---------- TEAM ---------- */
+function renderTeam(c){
+  const isOwner=S.role==='owner';
+  c.innerHTML=`<div class="two"><div>
+   <table class="tbl"><thead><tr><th>Member</th><th>Role</th><th>Can do</th><th>Working on</th></tr></thead><tbody>
+   ${TEAM.map(m=>`<tr><td><span class="row">${av(m)}<span><b>${m.name}</b><div class="dom">${m.email}</div></span></span></td>
+     <td><span class="pill" style="background:${m.role==='Owner'?'var(--accent-soft)':'var(--blue-soft)'};color:${m.role==='Owner'?'var(--accent)':'var(--blue)'}">${m.role}</span></td>
+     <td class="muted" style="font-size:13px">${m.role==='Owner'?'Everything, including approving scripts and marking them used':'Research, pick stories, write and edit scripts'}</td>
+     <td>${stories.filter(s=>s.assignee===m.id&&!['Approved','Used'].includes(s.status)).length} stories</td></tr>`).join('')}
+   </tbody></table></div>
+   <div><div class="box"><div class="bh"><h3>Invite a team member</h3><p>${isOwner?'They get an email with a sign-in link. They can also set a password later.':'Only the owner can invite people.'}</p></div><div class="bb">
+     <label class="f" style="margin-top:0">Email</label><input class="inp" id="iv" placeholder="name@example.com" ${isOwner?'':'disabled'}>
+     <label class="f">Role</label><select class="inp" ${isOwner?'':'disabled'}><option>Editor</option><option>Owner</option></select>
+     <button class="btn primary full" id="inv" ${isOwner?'':'disabled'}>Send invite</button></div></div>
+   <div class="box"><div class="bh"><h3>Sign-in methods</h3></div><div class="bb" style="display:flex;flex-direction:column;gap:10px">
+     <span class="toggle tgl"><span class="sw on"></span>Email sign-in link</span>
+     <span class="toggle tgl"><span class="sw on"></span>Email and password</span></div></div></div></div>`;
+  if(isOwner) $('#inv').onclick=()=>{const v=$('#iv').value.trim();toast(v?'Invite sent to '+v:'Enter an email first')};
+  c.querySelectorAll('.tgl').forEach(t=>t.onclick=()=>{if(isOwner)t.querySelector('.sw').classList.toggle('on')});
+}
+
+stories.forEach(s=>{if(typeof s.script==='string')s.script=SCRIPTS[s.script]});
+</script>
+</body>
+</html>

@@ -1,0 +1,3 @@
+-- Applied to Supabase as migrations "channel_switches" and "whatsapp_full_system"; the full SQL is in supabase_migrations.schema_migrations.
+-- One-tap channel switches (set_telegram, set_whatsapp), WhatsApp alerts without Telegram (private.wa_only_alerts), trending alerts
+-- (private.trend_alerts + edge function trend-alert), team and Script ready notes (private.wa_notes), replies to alerts (wa_reply).

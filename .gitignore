@@ -1,0 +1,17 @@
+# Keys and logins
+.env*
+*.pem
+.ai-news-desk/
+# Backups contain keys
+backups/
+*.zip
+# Private notes
+*.pdf
+.claude/settings.local.json
+# Build output
+node_modules/
+.next/
+*.tsbuildinfo
+next-env.d.ts
+*.log
+.vercel

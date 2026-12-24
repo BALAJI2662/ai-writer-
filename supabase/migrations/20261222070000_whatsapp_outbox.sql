@@ -1,0 +1,2 @@
+-- Applied to Supabase as migration "whatsapp_outbox". The full SQL is stored in supabase_migrations.schema_migrations.
+-- Adds private.wa_device and the functions wa_register, wa_unregister (owner), wa_next, wa_done (device token).

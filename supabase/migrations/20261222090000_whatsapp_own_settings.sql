@@ -1,0 +1,2 @@
+-- Applied to Supabase as "whatsapp_own_settings" and "whatsapp_own_settings_fix"; the full SQL is in supabase_migrations.schema_migrations.
+-- Adds alert_settings.whatsapp_breaking/_trending/_digest/_script_formats/_script_languages, used by wa_next, wa_reply, wa_only_alerts and trend_alerts.
