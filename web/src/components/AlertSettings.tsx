@@ -213,13 +213,13 @@ export function AlertSettings({ view }: { view: "rules" | "telegram" }) {
                 <div className="bh"><h3>Recent messages</h3></div>
                 <div className="bb" style={{ padding: 0 }}>
                   {log.length === 0 ? <div className="note" style={{ padding: "0 16px 14px" }}>Nothing sent yet.</div> : (
-                    <table className="tbl" style={{ border: 0, boxShadow: "none" }}>
+                    <table className="tbl log" style={{ border: 0, boxShadow: "none" }}>
                       <tbody>
                         {log.map((a) => (
                           <tr key={a.id}>
                             <td style={{ width: 90 }}><span className={`pill ${a.kind === "breaking" ? "st-scripting" : a.kind === "digest" ? "st-shortlisted" : "st-new"}`}>{a.kind === "breaking" ? "Breaking" : a.kind === "trending" ? "Trending" : a.kind === "digest" ? "Digest" : "Test"}</span></td>
                             <td>{a.title}</td>
-                            <td className="muted" style={{ fontSize: 12, whiteSpace: "nowrap" }}>{a.action ? `${a.action} by ${a.action_by}` : ""}</td>
+                            <td className="muted by" style={{ fontSize: 12 }}>{a.action ? `${a.action} by ${a.action_by}` : ""}</td>
                             <td className="muted" style={{ fontSize: 12, whiteSpace: "nowrap" }}>{ago(a.sent_at)}</td>
                           </tr>
                         ))}

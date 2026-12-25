@@ -70,23 +70,23 @@ export default function TeamPage() {
       <div className="topbar"><h2>Team</h2></div>
       <div className="content">
         <div className="two">
-          <table className="tbl">
+          <table className="tbl stack">
             <thead><tr><th>Member</th><th>Role</th><th>Signed in yet</th><th>Access</th></tr></thead>
             <tbody>
               {rows.map((r) => (
                 <tr key={r.id} style={{ opacity: r.active ? 1 : 0.5 }}>
-                  <td><div className="row"><span className="avatar">{(r.name || r.email)[0].toUpperCase()}</span><span><b>{r.name || r.email.split("@")[0]}</b><div className="dom">{r.email}</div>
+                  <td className="main"><div className="row"><span className="avatar">{(r.name || r.email)[0].toUpperCase()}</span><span><b>{r.name || r.email.split("@")[0]}</b><div className="dom">{r.email}</div>
                     {isOwner && r.active && r.email !== me?.email && !(r.role === "owner" && r.user_id) &&
                       <button type="button" className="linkbtn" onClick={() => { setPwFor(r); setPw(""); setMsg(null); }}>Set password</button>}</span></div></td>
-                  <td>
+                  <td data-label="Role">
                     {isOwner ? (
                       <select className="inp" style={{ width: "auto" }} value={r.role} onChange={(e) => update(r, { role: e.target.value as Row["role"] })}>
                         <option value="owner">Owner</option><option value="editor">Editor</option>
                       </select>
                     ) : <span style={{ textTransform: "capitalize" }}>{r.role}</span>}
                   </td>
-                  <td>{r.user_id ? "Yes" : <span className="muted">Not yet</span>}</td>
-                  <td>{isOwner
+                  <td data-label="Signed in yet">{r.user_id ? "Yes" : <span className="muted">Not yet</span>}</td>
+                  <td data-label="Access">{isOwner
                     ? <button className="toggle" onClick={() => update(r, { active: !r.active })}><span className={`sw ${r.active ? "on" : ""}`} />{r.active ? "Allowed" : "Blocked"}</button>
                     : (r.active ? "Allowed" : "Blocked")}</td>
                 </tr>

@@ -59,19 +59,19 @@ export default function ScriptList() {
             No scripts here yet.<br />Open a story on the <Link href="/">News desk</Link> and click <b>Write script</b>, or tap ✍️ Write script on a Telegram alert, or reply 2 to a WhatsApp alert.
           </div>
         ) : (
-          <table className="tbl">
+          <table className="tbl stack">
             <thead><tr><th>Story</th><th>Tab</th><th>Scripts</th><th>Status</th><th>Updated</th></tr></thead>
             <tbody>
               {list.map((g) => (
                 <tr key={g.story.id} className="clickrow">
-                  <td style={{ maxWidth: 520 }}>
+                  <td className="main" style={{ maxWidth: 520 }}>
                     <Link href={`/scripts?story=${g.story.id}`} className="rowlink">
                       <b className={g.story.language === "te" ? "te" : ""}>{g.story.title}</b>
                       {g.story.language !== "en" && g.story.title_en && <div className="dom">{g.story.title_en}</div>}
                     </Link>
                   </td>
-                  <td>{REGIONS.find((r) => r.id === g.story.region)?.label}<div className="dom">{g.story.topic}</div></td>
-                  <td>
+                  <td data-label="Tab"><span>{REGIONS.find((r) => r.id === g.story.region)?.label}<div className="dom">{g.story.topic}</div></span></td>
+                  <td data-label="Scripts">
                     <div className="row" style={{ gap: 6 }}>
                       {g.scripts.sort((a, b) => a.format.localeCompare(b.format) || b.language.localeCompare(a.language)).map((s) => (
                         <span key={s.format + s.language} className={`stage stage-${s.stage}`}>
@@ -80,8 +80,8 @@ export default function ScriptList() {
                       ))}
                     </div>
                   </td>
-                  <td><span className={`pill st-${g.story.status}`}>{STATUS_LABEL[g.story.status]}</span></td>
-                  <td className="dom">{ago(g.updated)}</td>
+                  <td data-label="Status"><span className={`pill st-${g.story.status}`}>{STATUS_LABEL[g.story.status]}</span></td>
+                  <td className="dom" data-label="Updated">{ago(g.updated)}</td>
                 </tr>
               ))}
             </tbody>

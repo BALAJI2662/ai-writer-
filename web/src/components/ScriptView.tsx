@@ -257,13 +257,13 @@ export default function ScriptView({ storyId }: { storyId: number }) {
                           const sec = parsed[ci][i];
                           if (editing && c.editable && drafts?.[c.script.id]) {
                             return (
-                              <div key={c.key} className="col edit">
+                              <div key={c.key} className="col edit" data-label={c.label}>
                                 <textarea className={c.lang === "te" ? "te" : ""} value={sec?.text ?? ""} rows={Math.max(3, (sec?.text ?? "").split("\n").length + 1)}
                                   onChange={(e) => setDraft(c.script.id, i, e.target.value)} />
                               </div>
                             );
                           }
-                          return <div key={c.key} className={`col ${c.lang === "te" ? "te" : ""}`}><Lines text={sec?.text ?? ""} /></div>;
+                          return <div key={c.key} data-label={c.label} className={`col ${c.lang === "te" ? "te" : ""}`}><Lines text={sec?.text ?? ""} /></div>;
                         })}
                       </div>
                     </div>
@@ -312,7 +312,7 @@ export default function ScriptView({ storyId }: { storyId: number }) {
       {backOpen && (
         <div className="overlay" onClick={() => setBackOpen(null)}>
           <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <h3 style={{ marginTop: 0 }}>{backOpen === "send" ? "Send back for changes" : "Send for approval"}</h3>
+            <div className="mb"><h3 style={{ marginTop: 0 }}>{backOpen === "send" ? "Send back for changes" : "Send for approval"}</h3>
             <p className="muted" style={{ marginTop: 0 }}>{backOpen === "send"
               ? "Say what should change. It appears on the script page and in the story's comments."
               : "Optional: say what you changed."}</p>
@@ -321,7 +321,7 @@ export default function ScriptView({ storyId }: { storyId: number }) {
             <div className="row" style={{ justifyContent: "flex-end", marginTop: 12 }}>
               <button className="btn" onClick={() => setBackOpen(null)}>Cancel</button>
               <button className="btn primary" disabled={backOpen === "send" && !backText.trim()} onClick={sendBack}>{backOpen === "send" ? "Send back" : "Send for approval"}</button>
-            </div>
+            </div></div>
           </div>
         </div>
       )}

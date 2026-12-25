@@ -24,6 +24,8 @@ const NAV = [
   { href: "/whatsapp", icon: "💬", label: "WhatsApp" },
   { href: "/team", icon: "👥", label: "Team" },
 ];
+/** Pages in the bottom bar on phones and tablets. Everything else is under Menu. */
+const BAR = NAV.slice(0, 4);
 const LATER: { icon: string; label: string; phase: string }[] = [];
 
 export default function Shell({ children }: { children: React.ReactNode }) {
@@ -34,6 +36,14 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   const [team, setTeam] = useState<TeamMember[]>([]);
   const [todo, setTodo] = useState(0);
   const [shortlisted, setShortlisted] = useState(0);
+  const [menu, setMenu] = useState(false);
+
+  useEffect(() => {
+    if (!menu) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setMenu(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [menu]);
 
   useEffect(() => {
     (async () => {
@@ -88,18 +98,21 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   }
 
   const m = state.member;
+  const badge = (href: string) => (href === "/work" ? todo : href === "/shortlisted" ? shortlisted : 0);
+  const closeMenu = () => setMenu(false);
   return (
     <MemberCtx.Provider value={m}><TeamCtx.Provider value={team}>
       <div className="app">
-        <aside>
-          <div className="brand"><div className="logo">ND</div>AI News Desk</div>
+        {menu && <div className="menu-shade" onClick={closeMenu} />}
+        <aside id="desk-menu" className={menu ? "open" : ""}>
+          <div className="brand"><div className="logo">ND</div>AI News Desk
+            <button type="button" className="menu-close" aria-label="Close menu" onClick={closeMenu}>✕</button></div>
           <nav className="nav">
             {NAV.map((n) => (
-              <Link key={n.href} href={n.href} className={path === n.href ? "on" : ""}><span>{n.icon}</span>{n.label}
-                {n.href === "/work" && todo > 0 && <span className="badge">{todo}</span>}
-                {n.href === "/shortlisted" && shortlisted > 0 && <span className="badge">{shortlisted}</span>}</Link>
+              <Link key={n.href} href={n.href} onClick={closeMenu} className={path === n.href ? "on" : ""}><span>{n.icon}</span>{n.label}
+                {badge(n.href) > 0 && <span className="badge">{badge(n.href)}</span>}</Link>
             ))}
-              {owner && <Link href="/ai-settings" className={path === "/ai-settings" ? "on" : ""}><span aria-hidden="true">⚙</span>AI Settings</Link>}
+              {owner && <Link href="/ai-settings" onClick={closeMenu} className={path === "/ai-settings" ? "on" : ""}><span aria-hidden="true">⚙</span>AI Settings</Link>}
             {LATER.map((n) => (
               <a key={n.label} style={{ opacity: 0.45, cursor: "default" }} title={`Coming in ${n.phase}`}><span>{n.icon}</span>{n.label}<span className="soon">{n.phase}</span></a>
             ))}
@@ -121,6 +134,16 @@ export default function Shell({ children }: { children: React.ReactNode }) {
           </div>
         </aside>
         <main><CodexDesk owner={owner}>{children}</CodexDesk></main>
+        <nav className="bottombar" aria-label="Main pages">
+          {BAR.map((n) => (
+            <Link key={n.href} href={n.href} onClick={closeMenu} className={path === n.href ? "on" : ""}>
+              <span className="ic" aria-hidden="true">{n.icon}{badge(n.href) > 0 && <span className="badge">{badge(n.href)}</span>}</span>{n.label}
+            </Link>
+          ))}
+          <button type="button" className={menu || !BAR.some((n) => n.href === path) ? "on" : ""} aria-expanded={menu} aria-controls="desk-menu" onClick={() => setMenu(!menu)}>
+            <span className="ic" aria-hidden="true">☰</span>Menu
+          </button>
+        </nav>
       </div>
     </TeamCtx.Provider></MemberCtx.Provider>
   );

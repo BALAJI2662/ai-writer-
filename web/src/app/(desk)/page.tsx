@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -13,6 +13,7 @@ import { REGIONS, TOPICS, STATUS_LABEL, STORY_COLS, ago, nameOf, type Article, t
 
 const PAGE = 60;
 const WINDOW_HOURS = 48;
+const SMALL = "(max-width:1023px)"; // same width as the phone and tablet layout in globals.css
 type Sort = "score" | "covered" | "newest" | "trend" | "viral" | "breaking";
 type StatusFilter = "active" | "mine" | StoryStatus;
 
@@ -50,6 +51,30 @@ export default function DeskPage() {
   const myId = me?.member_id ?? null;
   const [pinned, setPinned] = useState<Story | null>(null);
 
+  // Phones and tablets show either the list or one story. The phone's own Back button closes the story.
+  const [open, setOpen] = useState(false);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const listTop = useRef(0);
+  useEffect(() => {
+    const onBack = () => setOpen(window.location.hash === "#story");
+    window.addEventListener("popstate", onBack);
+    return () => window.removeEventListener("popstate", onBack);
+  }, []);
+  useLayoutEffect(() => {
+    if (contentRef.current && window.matchMedia(SMALL).matches) contentRef.current.scrollTop = open ? 0 : listTop.current;
+  }, [open]);
+  function openStory(id: number) {
+    setSel(id);
+    if (!window.matchMedia(SMALL).matches) return;
+    listTop.current = contentRef.current?.scrollTop ?? 0;
+    window.history.pushState(null, "", "#story");
+    setOpen(true);
+  }
+  function closeStory() {
+    if (window.location.hash === "#story") window.history.back();
+    else setOpen(false);
+  }
+
   // Opened from a link like /?story=123 (My work, comments): show that story even if it's older or filtered out.
   useEffect(() => {
     const id = Number(new URLSearchParams(window.location.search).get("story"));
@@ -61,6 +86,7 @@ export default function DeskPage() {
       setPinned(st);
       setRegion(st.region);
       setSel(st.id);
+      setOpen(true);
     });
     return () => { alive = false; };
   }, [supabase]);
@@ -146,7 +172,7 @@ export default function DeskPage() {
 
   return (
     <>
-      <div className="topbar">
+      <div className={`topbar desk-top ${open ? "story-open" : ""}`}>
         <div className="tabs">
           {REGIONS.map((r) => (
             <button key={r.id} className={region === r.id ? "on" : ""} onClick={() => { setRegion(r.id); setSel(null); setLimit(PAGE); }}>
@@ -159,11 +185,11 @@ export default function DeskPage() {
         <button className="btn sm" onClick={fetchNow}>↻ Fetch now</button>
         <input className="inp search" placeholder="Search headlines…" value={q} onChange={(e) => { setQ(e.target.value); setLimit(PAGE); }} />
       </div>
-      <div className="content">
+      <div className={`content ${open ? "story-open" : ""}`} ref={contentRef}>
         <div className="filters">
-          {TOPICS.map((t) => (
+          <div className="chips">{TOPICS.map((t) => (
             <button key={t} className={`chip ${topic === t ? "on" : ""}`} onClick={() => { setTopic(t); setLimit(PAGE); }}>{t}</button>
-          ))}
+          ))}</div>
           <span className="grow" />
           <select className="inp" style={{ width: "auto" }} value={lang} onChange={(e) => setLang(e.target.value as typeof lang)}>
             <option value="all">Telugu + English</option><option value="te">Telugu only</option><option value="en">English only</option>
@@ -184,7 +210,7 @@ export default function DeskPage() {
           <div className="desk">
             <div className="list">
               {visible.map((s) => (
-                <button key={s.id} className={`card ${current?.id === s.id ? "sel" : ""}`} onClick={() => setSel(s.id)}>
+                <button key={s.id} className={`card ${current?.id === s.id ? "sel" : ""}`} onClick={() => openStory(s.id)}>
                   <div className="top">
                     <span className="topic">{s.topic}</span>
                     <span className="lang">{s.language.toUpperCase()}</span>
@@ -207,6 +233,7 @@ export default function DeskPage() {
 
             {current && (
               <div className="panel">
+                <div className="panel-back"><button type="button" className="btn sm" onClick={closeStory}>← All stories</button></div>
                 <div className="hd">
                   <div className="row">
                     <span className="topic">{REGIONS.find((r) => r.id === current.region)?.label} · {current.topic}</span>

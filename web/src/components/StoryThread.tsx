@@ -85,7 +85,7 @@ export default function StoryThread({ storyId, refreshKey = 0 }: { storyId: numb
           onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) post(); }} />
         <div className="row-between" style={{ marginTop: 6 }}>
-          <span className="muted" style={{ fontSize: 12 }}>Ctrl + Enter to post</span>
+          <span className="muted keys" style={{ fontSize: 12 }}>Ctrl + Enter to post</span>
           <button className="btn sm primary" disabled={busy || !text.trim()} onClick={post}>{busy ? "Posting…" : "Post comment"}</button>
         </div>
         {err && <div className="msg err" style={{ marginTop: 8 }}>{err}</div>}

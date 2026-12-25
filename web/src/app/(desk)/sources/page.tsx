@@ -56,24 +56,24 @@ export default function SourcesPage() {
           <span className="grow" />
           <button className="btn primary" onClick={() => setAdding(true)}>+ Add source</button>
         </div>
-        <table className="tbl">
+        <table className="tbl stack">
           <thead><tr><th>Source</th><th>Type</th><th>Main tab</th><th>Language</th><th>Checked every</th><th>Last check</th><th>On</th><th></th></tr></thead>
           <tbody>
             {rows.map((s) => {
               const dot = !s.last_status ? "wait" : s.last_status === "ok" ? "" : "bad";
               return (
                 <tr key={s.id} style={{ opacity: s.enabled ? 1 : 0.5 }}>
-                  <td><b>{s.name}</b><div className="dom">{s.feed_url.replace(/^https?:\/\/(www\.)?/, "").slice(0, 70)}</div></td>
-                  <td><span className={`type ${s.type}`}>{TYPE_LABEL[s.type] ?? s.type}</span></td>
-                  <td>{REGION_LABEL[s.default_region]}</td>
-                  <td>{s.language === "te" ? "Telugu" : s.language === "hi" ? "Hindi" : "English"}</td>
-                  <td>{s.fetch_every_min} min</td>
-                  <td style={{ fontSize: 13 }}>
+                  <td className="main"><b>{s.name}</b><div className="dom">{s.feed_url.replace(/^https?:\/\/(www\.)?/, "").slice(0, 70)}</div></td>
+                  <td data-label="Type"><span className={`type ${s.type}`}>{TYPE_LABEL[s.type] ?? s.type}</span></td>
+                  <td data-label="Main tab">{REGION_LABEL[s.default_region]}</td>
+                  <td data-label="Language">{s.language === "te" ? "Telugu" : s.language === "hi" ? "Hindi" : "English"}</td>
+                  <td data-label="Checked every">{s.fetch_every_min} min</td>
+                  <td data-label="Last check" style={{ fontSize: 13 }}>
                     <span className={`okdot ${dot}`} />
                     {!s.last_status ? "waiting" : s.last_status === "ok" ? `${s.last_item_count} items · ${ago(s.last_fetched_at)}` : `${s.last_status} · ${ago(s.last_fetched_at)}`}
                   </td>
-                  <td><button className="toggle" onClick={() => toggle(s)} aria-label="Switch on or off"><span className={`sw ${s.enabled ? "on" : ""}`} /></button></td>
-                  <td>{me?.role === "owner" && <button className="btn sm ghost" style={{ color: "var(--red)" }} onClick={() => remove(s)}>Remove</button>}</td>
+                  <td data-label="On"><button className="toggle" onClick={() => toggle(s)} aria-label="Switch on or off"><span className={`sw ${s.enabled ? "on" : ""}`} /></button></td>
+                  <td className="act">{me?.role === "owner" && <button className="btn sm ghost" style={{ color: "var(--red)" }} onClick={() => remove(s)}>Remove</button>}</td>
                 </tr>
               );
             })}
