@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useReturns } from "@/lib/desk/connection";
 import { createClient } from "@/lib/supabase/client";
 import { useMember } from "@/components/Shell";
 import { REGIONS, TOPICS, ago, type Region, type Source } from "@/lib/types";
@@ -17,14 +18,17 @@ export default function SourcesPage() {
   const [toast, setToast] = useState<string | null>(null);
   const flash = (t: string) => { setToast(t); setTimeout(() => setToast(null), 3000); };
 
+  const [failed, setFailed] = useState(false);
+  const returns = useReturns();
   const [version, setVersion] = useState(0);
   const load = useCallback(() => setVersion((v) => v + 1), []);
   useEffect(() => {
     let alive = true;
     supabase.from("sources").select("*").order("default_region").order("name")
-      .then(({ data }) => { if (alive) setSources((data as Source[]) ?? []); });
+      .then(({ data, error }) => { if (!alive) return; setFailed(!!error); if (!error) setSources(data as Source[]); });
     return () => { alive = false; };
-  }, [supabase, version]);
+  }, [supabase, version, returns]);
+  useEffect(() => { const i = setInterval(load, failed ? 10000 : 60000); return () => clearInterval(i); }, [load, failed]);
 
   async function toggle(s: Source) {
     const { error } = await supabase.from("sources").update({ enabled: !s.enabled }).eq("id", s.id);
@@ -56,7 +60,8 @@ export default function SourcesPage() {
           <span className="grow" />
           <button className="btn primary" onClick={() => setAdding(true)}>+ Add source</button>
         </div>
-        <table className="tbl stack">
+        {sources === null && <div className="empty">{failed ? "Couldn't load the sources. Trying again…" : "Loading sources…"}</div>}
+        <table className="tbl stack" style={sources === null ? { display: "none" } : undefined}>
           <thead><tr><th>Source</th><th>Type</th><th>Main tab</th><th>Language</th><th>Checked every</th><th>Last check</th><th>On</th><th></th></tr></thead>
           <tbody>
             {rows.map((s) => {

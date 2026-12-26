@@ -13,7 +13,7 @@ export const DESK_MODELS = [
 ] as const;
 
 export type DeskModel = (typeof DESK_MODELS)[number]["id"];
-export const DEFAULT_MODEL: DeskModel = "gpt-6.3-astra";
+export const DEFAULT_MODEL: DeskModel = "gpt-6.1-sol";
 export const EFFORTS = ["low", "medium", "high", "xhigh", "max", "ultra", "persistent"] as const;
 export type DeskEffort = (typeof EFFORTS)[number];
 export const DEFAULT_EFFORT: DeskEffort = "low";

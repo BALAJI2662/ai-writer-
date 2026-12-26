@@ -1,12 +1,14 @@
 import { Suspense } from "react";
 import LoginForm from "./LoginForm";
 
-async function WithParams({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+type Params = Promise<{ error?: string; ended?: string }>;
+
+async function WithParams({ searchParams }: { searchParams: Params }) {
   const sp = await searchParams;
-  return <LoginForm linkError={sp.error === "link"} />;
+  return <LoginForm linkError={sp.error === "link"} ended={sp.ended === "1"} />;
 }
 
-export default function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+export default function LoginPage({ searchParams }: { searchParams: Params }) {
   return (
     <Suspense fallback={<LoginForm linkError={false} />}>
       <WithParams searchParams={searchParams} />

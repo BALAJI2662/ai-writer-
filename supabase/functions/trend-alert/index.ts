@@ -30,7 +30,16 @@ Deno.serve(async (req) => {
       chat_id: a.chat_id, parse_mode: "HTML", link_preview_options: { is_disabled: true }, text: lines.join("\n"),
       reply_markup: storyButtons(s.id, arts?.[0]?.url ?? null, arts?.[0]?.outlet ?? null),
     });
-    await supa.from("alerts").update({ message_id: msg.message_id }).eq("id", id);
+    // Telegram has it. Until its number is saved, the database has the same alert sent again, so a busy moment gets a few more tries.
+    const save = async (tries = 5): Promise<void> => {
+      const { error } = await supa.from("alerts").update({ message_id: msg.message_id }).eq("id", id);
+      if (!error) return;
+      if (tries === 1) return console.error("Alert sent, but its number couldn't be saved:", error.message);
+      await new Promise((done) => setTimeout(done, 5000));
+      return save(tries - 1);
+    };
+    // @ts-ignore EdgeRuntime exists in Supabase Edge Functions
+    EdgeRuntime.waitUntil(save());
     return json({ sent: true });
   } catch (e) {
     console.error(String(e));

@@ -1,3 +1,6 @@
+import { secondsFor } from "./desk/duration";
+import type { ScriptLang } from "./types";
+
 // Scripts are stored as plain text with "## Label | timing" section headers.
 export type Section = { label: string; timing: string; text: string };
 
@@ -26,6 +29,21 @@ export function plainText(body: string): string {
   return parseSections(body).map((s) => `${s.label.toUpperCase()}${s.timing ? ` (${s.timing})` : ""}\n${s.text}`).join("\n\n");
 }
 
+const spoken = (s: Section) => !/^titles?\b/i.test(s.label); // title and thumbnail ideas aren't read aloud
+const words = (text: string) => text.replace(/\[[^\]]*\]/g, " ").split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length;
+/** The words a presenter reads aloud: no headers, visual cues or title ideas. */
 export function wordCount(body: string): number {
-  return parseSections(body).reduce((n, s) => n + s.text.replace(/\[[^\]]*\]/g, " ").split(/\s+/).filter(Boolean).length, 0);
+  return parseSections(body).filter(spoken).reduce((n, s) => n + words(s.text), 0);
+}
+
+const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s) % 60).padStart(2, "0")}`;
+/** Puts into each header when its section starts and ends, worked out from the words in it. */
+export function withTimings(body: string, language: ScriptLang): string {
+  let read = 0;
+  return joinSections(parseSections(body).map((s) => {
+    if (!spoken(s)) return { ...s, timing: "" };
+    const from = clock(secondsFor(read, language));
+    read += words(s.text);
+    return { ...s, timing: `${from}–${clock(secondsFor(read, language))}` };
+  }));
 }

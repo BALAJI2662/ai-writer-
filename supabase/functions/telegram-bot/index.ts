@@ -54,7 +54,7 @@ async function onStart(token: string, chat: Chat) {
     chat_id: chat.id,
     text: connected
       ? "✅ This chat is connected to AI News Desk. Breaking alerts and the morning digest arrive here."
-      : `👋 Hi! This chat isn't receiving AI News Desk alerts yet.\nThe desk owner can choose it on the Alerts page (chat ID ${chat.id}).`,
+      : `👋 Hi! This chat isn't receiving AI News Desk alerts yet.\nThe desk owner can choose it on the Telegram page (chat ID ${chat.id}).`,
   });
 }
 
@@ -66,11 +66,15 @@ async function onButton(token: string, q: { id: string; data?: string; from: Use
   if (!m || !q.message) return answer(q.data === "noop" ? "Already handled." : "This button no longer works.");
 
   // Only the chat the desk sends alerts to may act on stories.
-  const { data: s } = await supa.from("alert_settings").select("telegram_chat_id").eq("id", 1).single();
+  const { data: s, error: down } = await supa.from("alert_settings").select("telegram_chat_id").eq("id", 1).single();
+  if (down) return answer("The desk can't be reached right now. Try again in a minute.");
   if (s?.telegram_chat_id !== q.message.chat.id) return answer("This chat isn't connected to the desk.");
 
-  const storyId = Number(m[2]);
-  const { data: story } = await supa.from("stories").select("id,status").eq("id", storyId).maybeSingle();
+  // The story may have been joined with another one since this alert went out. Its alert then points to that one.
+  const { data: alert } = await supa.from("alerts").select("story_id").eq("chat_id", q.message.chat.id).eq("message_id", q.message.message_id).limit(1).maybeSingle();
+  const storyId = Number(alert?.story_id ?? m[2]);
+  const { data: story, error: failed } = await supa.from("stories").select("id,status").eq("id", storyId).maybeSingle();
+  if (failed) return answer("The desk can't be reached right now. Try again in a minute.");
   if (!story) return answer("That story is no longer on the desk.");
 
   const by = who(q.from);

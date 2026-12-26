@@ -7,7 +7,7 @@
     "build": "next build --webpack",
     "start": "next start --hostname 127.0.0.1",
     "lint": "eslint",
-    "test:desk": "tsc --skipLibCheck --target es2022 --module commonjs --outDir .next/desk-check src/lib/desk/editor.ts src/lib/desk/preferences.ts src/lib/desk/server.ts src/lib/desk/worker.ts && node tests/desk.mjs"
+    "test:desk": "tsc --skipLibCheck --target es2022 --module commonjs --outDir .next/desk-check src/lib/desk/editor.ts src/lib/desk/preferences.ts src/lib/desk/server.ts src/lib/desk/worker.ts src/lib/desk/filters.ts src/lib/desk/publicFetch.ts && node tests/desk.mjs && node tests/functions.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

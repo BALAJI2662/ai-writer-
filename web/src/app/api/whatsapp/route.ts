@@ -4,12 +4,14 @@ import { addPeople, connectWhatsApp, disconnectWhatsApp, listGroups, removePerso
 
 const json = (body: object, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
 
-const PREFS = ["whatsapp_breaking", "whatsapp_trending", "whatsapp_digest", "whatsapp_team_activity", "whatsapp_script_formats", "whatsapp_script_languages"];
+const PREFS = ["whatsapp_breaking", "whatsapp_trending", "whatsapp_digest", "whatsapp_team_activity", "whatsapp_script_formats", "whatsapp_script_languages",
+  "whatsapp_short_seconds", "whatsapp_long_seconds", "whatsapp_script_model"];
 
 export async function POST(req: Request) {
   if (!ownPage(req)) return json({ error: wrongPage() }, 403);
   const db = await createClient();
-  const { data } = await db.rpc("whoami");
+  const { data, error: unreachable } = await db.rpc("whoami");
+  if (unreachable) return json({ error: "Can't reach the desk's database. It tries again by itself." }, 503);
   if (data?.[0]?.role !== "owner") return json({ error: "Only the signed-in desk owner can manage WhatsApp." }, 403);
   try {
     const { action, enabled, to, group, person, groupOn, prefs } = await req.json();

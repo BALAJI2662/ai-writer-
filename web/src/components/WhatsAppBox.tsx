@@ -4,9 +4,12 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { useMember } from "@/components/Shell";
 import { Power } from "@/components/Power";
+import { ModelPicker } from "@/components/ModelButton";
+import { TimeInput } from "@/components/TimePicker";
+import type { DeskModel } from "@/lib/desk/models";
 import { ago } from "@/lib/types";
 
-type Prefs = { whatsapp_breaking: boolean; whatsapp_trending: boolean; whatsapp_digest: boolean; whatsapp_team_activity: boolean; whatsapp_script_formats: string[]; whatsapp_script_languages: string[] };
+type Prefs = { whatsapp_breaking: boolean; whatsapp_trending: boolean; whatsapp_digest: boolean; whatsapp_team_activity: boolean; whatsapp_script_formats: string[]; whatsapp_script_languages: string[]; whatsapp_short_seconds: number; whatsapp_long_seconds: number; whatsapp_script_model: DeskModel };
 type Status = { phase: "off" | "connecting" | "qr" | "connected"; qr: string | null; me: string | null; note: string; lastSent: string | null; people: string[]; person: boolean; group: { id: string; name: string } | null; groupOn: boolean; enabled: boolean; digestTime: string; prefs: Prefs; deliveries: { id: string; name: string; status: "sending" | "sent" | "delivered" | "refused"; reason: string; at: string }[] };
 type Group = { id: string; name: string; adminsOnly: boolean };
 
@@ -31,6 +34,7 @@ function WhatsAppBox() {
   const [s, setS] = useState<Status | null>(null);
   const [to, setTo] = useState("");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [down, setDown] = useState(""); // shown until the desk answers again
   const [busy, setBusy] = useState(false);
   const [groups, setGroups] = useState<Group[] | null>(null);
   const loadGroups = useCallback(async () => {
@@ -44,7 +48,8 @@ function WhatsAppBox() {
     const load = async () => {
       const r = await call("status");
       if (!alive) return;
-      if (r.error) setMsg({ ok: false, text: r.error }); else setS(r);
+      setDown(r.error ?? "");
+      if (!r.error) setS(r);
     };
     void load();
     const t = setInterval(load, phase === "qr" || phase === "connecting" ? 2500 : 15000);
@@ -60,7 +65,10 @@ function WhatsAppBox() {
     return !r.error;
   }, []);
 
-  const alert = msg && <div className={`msg ${msg.ok ? "ok" : "err"}`} role="status" style={{ marginTop: 0, marginBottom: 14 }}>{msg.text}</div>;
+  const alert = <>
+    {down && <div className="msg err" role="status" style={{ marginTop: 0, marginBottom: 14 }}>{down}</div>}
+    {msg && <div className={`msg ${msg.ok ? "ok" : "err"}`} role="status" style={{ marginTop: 0, marginBottom: 14 }}>{msg.text}</div>}
+  </>;
   if (!s) return <>{alert}<div className="empty">Loading…</div></>;
   const connected = phase === "connected";
   const pref = (patch: Partial<Prefs>) => act("prefs", { prefs: patch });
@@ -99,16 +107,22 @@ function WhatsAppBox() {
           <div className="box">
             <div className="bh"><h3>&ldquo;Write script&rdquo; from WhatsApp</h3><p>What gets written when someone replies 2 to an alert.</p></div>
             <div className="bb grid2">
-              {([["Format", "whatsapp_script_formats", [["long", "Long (8–12 min)"], ["short", "Short (60 sec)"]]], ["Language", "whatsapp_script_languages", [["te", "Telugu"], ["en", "English"]]]] as const).map(([title, key, options]) => (
+              {([["Format and time", "whatsapp_script_formats", [["long", "Long"], ["short", "Short"]]], ["Language", "whatsapp_script_languages", [["te", "Telugu"], ["en", "English"]]]] as const).map(([title, key, options]) => (
                 <div key={key}>
                   <label className="f" style={{ marginTop: 0 }}>{title}</label>
                   {options.map(([v, l]) => (
-                    <label key={v} className="row" style={{ gap: 6, marginBottom: 4 }}>
-                      <input type="checkbox" disabled={busy} checked={s.prefs[key].includes(v)} onChange={(e) => pick(key, v, e.target.checked)} />{l}
-                    </label>
+                    <div key={v} className="row" style={{ gap: 10, marginBottom: 4 }}>
+                      <label className="row" style={{ gap: 6 }}><input type="checkbox" disabled={busy} checked={s.prefs[key].includes(v)} onChange={(e) => pick(key, v, e.target.checked)} />{l}</label>
+                      {(v === "long" || v === "short") && s.prefs[key].includes(v) && <TimeInput late format={v} seconds={s.prefs[`whatsapp_${v}_seconds` as const]} disabled={busy}
+                        label={`Time for a ${l}`} onChange={(n) => void pref({ [`whatsapp_${v}_seconds`]: n })} />}
+                    </div>
                   ))}
                 </div>
               ))}
+              <div>
+                <label className="f" style={{ marginTop: 0 }}>AI model</label>
+                <ModelPicker value={s.prefs.whatsapp_script_model} label="AI model for scripts from WhatsApp" disabled={busy} onChange={(m) => void pref({ whatsapp_script_model: m })} />
+              </div>
             </div>
           </div>
 

@@ -30,7 +30,7 @@ async function send(id: number): Promise<boolean> {
   const [{ data: settings }, { data: story }, { data: members }, { data: tokenRow }] = await Promise.all([
     supa.from("alert_settings").select("telegram_chat_id,team_activity_enabled").eq("id", 1).single(),
     supa.from("stories").select("region,topic,title,title_en,language").eq("id", act.story_id).maybeSingle(),
-    supa.from("team_members").select("id,name,email,role"),
+    supa.from("team_members").select("id,name,email,role,active").order("created_at").order("id"),
     supa.rpc("get_integration_secret", { p_name: "telegram_bot_token" }),
   ]);
   const token = tokenRow as string | null;
@@ -40,9 +40,10 @@ async function send(id: number): Promise<boolean> {
   const actor = act.member_id ? byId.get(act.member_id) : undefined;
   const name = (m?: { name: string | null; email: string }) => (m ? m.name || m.email.split("@")[0] : "Someone");
 
-  // In the owner's private chat, don't echo the owner's own actions back to them.
+  // In a private chat, don't echo the desk's main owner (the first one) their own actions. Other owners' actions are news to them.
+  const main = (members ?? []).find((m) => m.role === "owner" && m.active);
   const { data: chat } = await supa.from("telegram_chats").select("type").eq("chat_id", settings.telegram_chat_id).maybeSingle();
-  if ((chat?.type ?? "private") === "private" && actor?.role === "owner") return false;
+  if ((chat?.type ?? "private") === "private" && actor && actor.id === main?.id) return false;
 
   const who = esc(name(actor));
   let head: string;

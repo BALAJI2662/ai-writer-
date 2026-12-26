@@ -27,7 +27,7 @@ export function partialScript(raw: string): string | null {
 export class StreamingUnavailable extends Error {}
 
 type Rpc = { id?: number | string; method?: string; result?: Record<string, unknown>; error?: { message?: string }; params?: Record<string, unknown> };
-type Options = { cwd: string; env: NodeJS.ProcessEnv; windowsHide: boolean; model: string; effort:string; prompt: string; schema: object; onPreview: (text: string) => void };
+type Options = { cwd: string; env: NodeJS.ProcessEnv; windowsHide: boolean; model: string; effort:string; prompt: string; schema: object; onPreview: (text: string) => void; limit?: number };
 
 // Keep the existing isolated exec path as a fallback. Only send editorial data
 // after the app-server has verified ChatGPT auth and acknowledged a tool-free,
@@ -46,11 +46,11 @@ export async function streamDraft(file: string, args: string[], options: Options
       if(error)reject(error); else resolve(value);
     };
     const handshake=setTimeout(()=>fail("Streaming is not available on this Codex installation."),12000);
-    const deadline=setTimeout(()=>fail("Codex timed out while writing the script."),480000);
+    const deadline=setTimeout(()=>fail("Codex timed out while writing the script."),options.limit??480000);
     child.stderr.on("data",b=>{stderr=(stderr+String(b)).slice(-3000)});
     child.stdin.on("error",()=>fail("Could not connect to Codex streaming."));
     child.on("error",()=>fail("Could not start Codex streaming."));
-    child.on("close",()=>{if(!settled)fail(started?"Codex stopped before finishing the script.":"Codex streaming is unavailable." )});
+    child.on("close",()=>{if(!settled)fail(started?"Codex stopped before finishing the script. "+stderr:"Codex streaming is unavailable." )});
     const preview=(raw:string)=>{ const body=partialScript(raw); if(body!==null)options.onPreview(body); };
     lines.on("line",line=>{
       if(settled)return;
@@ -95,7 +95,6 @@ export async function streamDraft(file: string, args: string[], options: Options
         }
       }
     });
-    child.on("exit",()=>{void stderr;});
     send({id:1,method:"initialize",params:{clientInfo:{name:"ai_news_desk",title:"AI News Desk",version:"0.1.0"},capabilities:{experimentalApi:true}}});
   });
 }

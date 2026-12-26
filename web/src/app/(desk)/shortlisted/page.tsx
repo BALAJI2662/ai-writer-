@@ -5,8 +5,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import WriteScriptModal from "@/components/WriteScriptModal";
+import ModelButton from "@/components/ModelButton";
 import { useCanWork } from "@/components/AssignBox";
 import { useTeam } from "@/components/Shell";
+import { useReturns } from "@/lib/desk/connection";
 import { REGIONS, STORY_COLS, ago, nameOf, type Activity, type Region, type Story } from "@/lib/types";
 
 type Picked = { by: string | null; name: string | null; at: string };
@@ -37,10 +39,11 @@ export default function ShortlistedPage() {
     for (const a of (log as Activity[] | null) ?? []) if (a.meta?.to === "shortlisted") next[a.story_id] = { by: a.member_id, name: a.actor_name, at: a.created_at };
     setPicked(next);
   }, [supabase]);
+  const returns = useReturns();
   useEffect(() => {
     const first = setTimeout(load, 0), i = setInterval(load, 60000);
     return () => { clearTimeout(first); clearInterval(i); };
-  }, [load]);
+  }, [load, returns]);
 
   async function remove(s: Story) {
     const { error: failed } = await supabase.from("stories").update({ status: "new" }).eq("id", s.id);
@@ -100,6 +103,7 @@ function Item({ s, picked, onWrite, onRemove }: { s: Story; picked?: Picked; onW
         </div>
         <button className="btn sm" disabled={!canWork} onClick={onRemove}>Remove</button>
         <button className="btn primary sm" disabled={!canWork} onClick={onWrite}>✍️ Write script</button>
+        <ModelButton small disabled={!canWork} />
       </div>
     </div>
   );

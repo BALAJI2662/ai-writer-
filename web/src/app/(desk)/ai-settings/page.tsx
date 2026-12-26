@@ -1,12 +1,18 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { codex, type DeviceLogin } from "@/components/CodexDesk";
+import { Switch } from "@/components/ReviewBar";
 import { useMember } from "@/components/Shell";
 import ThinkingSlider from "@/components/ThinkingSlider";
-import { DEFAULT_EFFORT, DESK_MODELS, isDeskEffort, type DeskModel } from "@/lib/desk/models";
-import { defaultPreferences, readDeskPreferences, saveDeskPreferences } from "@/lib/desk/preferences";
-import type { ChatGPTAccount } from "@/lib/desk/account";
+import { DEFAULT_EFFORT, DEFAULT_MODEL, DESK_MODELS, isDeskEffort, modelLabel, type DeskModel } from "@/lib/desk/models";
+import { chosenPreferences, defaultPreferences, saveDeskPreferences } from "@/lib/desk/preferences";
+import { useReturns } from "@/lib/desk/connection";
+import { createClient } from "@/lib/supabase/client";
+import type { BackupStatus } from "@/lib/desk/backup";
+import { ago } from "@/lib/types";
+import type { ChatGPTAccount, Usage } from "@/lib/desk/account";
 
 type Connection = "checking" | "connected" | "disconnected" | "waiting" | "error";
 
@@ -27,6 +33,13 @@ function AccountConnection() {
   const [lastSynced, setLastSynced] = useState<Date | null>(null);
   const [confirmSwitch, setConfirmSwitch] = useState(false);
   const [device, setDevice] = useState<DeviceLogin | null>(null);
+  const [usage, setUsage] = useState<Usage | null>(); // undefined = still asking
+  useEffect(() => {
+    if (connection !== "connected") return;
+    let alive = true;
+    codex("usage").then((r) => { if (alive) setUsage(r.usage ?? null); });
+    return () => { alive = false; };
+  }, [connection, lastSynced]);
 
   useEffect(() => {
     let alive = true;
@@ -112,6 +125,7 @@ function AccountConnection() {
         </div>
         {connection === "connected" && <dl className="ai-account-details">
           <div><dt>ChatGPT plan</dt><dd>{account?.plan ? account.plan.replace(/[_-]/g, " ") : "Unavailable"}</dd></div>
+          <div><dt>Allowance used</dt><dd>{usage ? `${usage.used}%${usage.resetsAt ? " · resets " + new Date(usage.resetsAt).toLocaleString("en-IN", { weekday: "short", day: "numeric", month: "short" }) : ""}` : usage === undefined ? "Checking…" : "Unavailable"}</dd></div>
           <div><dt>Last synced</dt><dd>{lastSynced ? lastSynced.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }) : "—"}</dd></div>
         </dl>}
         <p className="ai-settings-help">
@@ -171,14 +185,103 @@ function BackgroundWork() {
           <button className={`btn ${worker?.on ? "" : "primary"}`} type="button" onClick={toggle} disabled={busy || !worker}>{busy ? "Saving…" : worker?.on ? "Turn off" : "Turn on"}</button>
         </div>
         {(error || worker?.note) && <div className="msg err" role="alert">{error || worker?.note}</div>}
-        <p className="note">Uses your ChatGPT allowance. Automatic reviews cover up to 12 stories every 10 minutes and pause during quiet hours; turn them off on the Alerts page. Only one desk can do background work: turning it on here turns it off anywhere else.</p>
+        <p className="note">Uses your ChatGPT allowance. With Codex auto-review on, it also checks new stories every few minutes, except during quiet hours, and stops at 85% of the allowance so scripts can still be written. Only one desk can do background work: turning it on here turns it off anywhere else.</p>
+      </div>
+    </section>
+  );
+}
+
+function Backup() {
+  const [supabase] = useState(createClient);
+  const [backup, setBackup] = useState<BackupStatus | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  useEffect(() => {
+    let alive = true;
+    codex("backup").then((r) => { if (alive && r.backup) setBackup(r.backup); });
+    return () => { alive = false; };
+  }, []);
+  async function download() {
+    setBusy(true); setMsg(null);
+    const { data, error } = await supabase.rpc("desk_backup", { p_all: true });
+    setBusy(false);
+    if (error) return setMsg({ ok: false, text: error.message });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: "application/json" }));
+    link.download = `news-desk-${new Date().toLocaleDateString("en-CA")}.json`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+    setMsg({ ok: true, text: "Downloaded. The file contains your team's email addresses, so keep it private." });
+  }
+  return (
+    <section className="box ai-settings-card" aria-labelledby="backup-title">
+      <div className="bh"><h3 id="backup-title">Backup</h3><p>Your team&apos;s work is saved once a day: stories, scripts with every version, comments, sources, writing style and settings.</p></div>
+      <div className="bb">
+        <div className="row">
+          <span className="muted">{backup ? backup.last ? `Last copy ${ago(backup.last)} · ${backup.kept} kept` : "The first copy is saved within an hour." : "Checking…"}</span>
+          <button className="btn" type="button" onClick={download} disabled={busy}>{busy ? "Preparing…" : "Download a full copy"}</button>
+        </div>
+        {msg && <div className={`msg ${msg.ok ? "ok" : "err"}`} role="status">{msg.text}</div>}
+        <p className="note">Copies are made while an owner&apos;s desk is open or Background work is on. The last 14 days and the first copy of each month are kept{backup && <> in <code>{backup.folder}</code></>}.</p>
+      </div>
+    </section>
+  );
+}
+
+type ReviewChoice = { codex_auto: boolean; auto_review_model: DeskModel; manual_review_model: DeskModel };
+/** One model for the reviews Codex does by itself, and one for the reviews someone asks for. Shared by all owners, on every device. */
+function CodexReview() {
+  const [supabase] = useState(createClient);
+  const [choice, setChoice] = useState<ReviewChoice | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
+  const returns = useReturns();
+  useEffect(() => {
+    let alive = true;
+    supabase.from("alert_settings").select("codex_auto,auto_review_model,manual_review_model").eq("id", 1).maybeSingle().then(({ data }) => {
+      if (!alive) return;
+      if (data) setChoice(data as ReviewChoice);
+      setFeedback(data ? null : { ok: false, text: "Couldn't load these settings. Check your connection." });
+    });
+    return () => { alive = false; };
+  }, [supabase, returns]);
+
+  async function save(patch: Partial<ReviewChoice>, text: string) {
+    if (!choice) return;
+    setChoice({ ...choice, ...patch }); setBusy(true); setFeedback(null);
+    const { error } = await supabase.from("alert_settings").update(patch).eq("id", 1);
+    setBusy(false);
+    if (error) setChoice(choice);
+    setFeedback(error ? { ok: false, text: "Couldn't save: " + error.message } : { ok: true, text });
+  }
+  const picker = (id: string, value: DeskModel | undefined, onPick: (model: DeskModel) => void) => (
+    <select id={id} className="script-model" value={value ?? DEFAULT_MODEL} disabled={!choice || busy} onChange={(e) => onPick(e.target.value as DeskModel)}>
+      {DESK_MODELS.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+    </select>
+  );
+
+  return (
+    <section className="box ai-settings-card" aria-labelledby="review-title">
+      <div className="bh"><h3 id="review-title">Codex review</h3><p>Choose the AI model that reads the reports and scores the news. The News desk has the same choices.</p></div>
+      <div className="bb">
+        <div className="row-between">
+          <label className="f ai-settings-label" htmlFor="auto-review-model">Automatic review</label>
+          {choice && <Switch on={choice.codex_auto} label={choice.codex_auto ? "On" : "Off"} disabled={busy}
+            onClick={() => save({ codex_auto: !choice.codex_auto }, choice.codex_auto ? "Automatic review is off." : "Automatic review is on.")} />}
+        </div>
+        {picker("auto-review-model", choice?.auto_review_model, (m) => save({ auto_review_model: m }, `Saved. Automatic review uses ${modelLabel(m)} from its next check.`))}
+        <p className="note">Codex checks new stories by itself, while an owner&apos;s desk is open or Background work is on.</p>
+        <label className="f" htmlFor="manual-review-model">Manual review</label>
+        {picker("manual-review-model", choice?.manual_review_model, (m) => save({ manual_review_model: m }, `Saved. Review with Codex uses ${modelLabel(m)} now.`))}
+        <p className="note">Used when you press Review with Codex on a story. Changes here are saved at once, for all owners.</p>
+        {feedback && <div className={`msg ${feedback.ok ? "ok" : "err"}`} role={feedback.ok ? "status" : "alert"}>{feedback.text}</div>}
       </div>
     </section>
   );
 }
 
 function ModelPreferences({ memberId }: { memberId: string }) {
-  const [saved, setSaved] = useState(() => readDeskPreferences(memberId) ?? defaultPreferences);
+  const [saved, setSaved] = useState(() => chosenPreferences(memberId));
   const [preferences, setPreferences] = useState(saved);
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   const changed = preferences.model !== saved.model || preferences.effort !== saved.effort;
@@ -209,10 +312,10 @@ function ModelPreferences({ memberId }: { memberId: string }) {
         <div className="modal-thinking ai-settings-thinking">
           <ThinkingSlider model={preferences.model} effort={preferences.effort} onChange={effort => { setPreferences(previous => ({ ...previous, effort })); setFeedback(null); }}/>
         </div>
-        <p className="note">Saved for your account in this browser and port. You can change these choices for each request. Automatic reviews and Telegram requests keep their existing defaults.</p>
+        <p className="note">Saved for your account in this browser. The model button beside Write script changes the same choice, and you can still pick another model for each script. Scripts asked for from Telegram or WhatsApp have their own model: change it on the <Link href="/telegram">Telegram</Link> or <Link href="/whatsapp">WhatsApp</Link> page.</p>
         <div className="row ai-settings-actions">
           <button className="btn primary" type="button" onClick={save} disabled={!changed}>Save preferences</button>
-          <button className="btn" type="button" onClick={() => { setPreferences(defaultPreferences); setFeedback(null); }}>Reset to Astra 6.3</button>
+          <button className="btn" type="button" onClick={() => { setPreferences(defaultPreferences); setFeedback(null); }}>Reset to {modelLabel(DEFAULT_MODEL)}</button>
         </div>
         {feedback && <div className={`msg ${feedback.ok ? "ok" : "err"}`} role={feedback.ok ? "status" : "alert"}>{feedback.text}</div>}
       </div>
@@ -230,7 +333,9 @@ export default function AISettingsPage() {
           <div className="ai-settings-layout" key={member.member_id}>
             <AccountConnection />
             <BackgroundWork />
+            <Backup />
             <ModelPreferences memberId={member.member_id} />
+            <CodexReview />
           </div>
         ) : <div className="empty">{member ? "Only the desk owner can manage the ChatGPT connection and default AI settings." : "Loading settings…"}</div>}
       </div>

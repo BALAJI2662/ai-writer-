@@ -1,3 +1,5 @@
+import type { DeskModel } from "./desk/models";
+
 export type Region = "ap" | "india" | "world";
 export type StoryStatus = "new" | "shortlisted" | "scripting" | "script_ready" | "approved" | "used" | "ignored";
 
@@ -20,10 +22,19 @@ export type Story = {
   outlet_count: number; outlets: string[]; status: StoryStatus;
   title_en: string | null; importance: number | null; viral: number | null; score_reason: string | null;
   trend: number | null; recent_outlets: number; previous_outlets: number; breaking_until: string | null;
-  reviewed_at: string | null; desk_review: {support:"supported"|"limited"|"conflicting"; outlets:string[]} | null;
+  reviewed_at: string | null; desk_review: {support:"supported"|"limited"|"conflicting"; outlets:string[]; model?:string} | null;
+  quick: {i:number; v:number} | null; // Codex's first score, from the headline alone
   assigned_to: string | null; changes_requested_at: string | null;
 };
-export const STORY_COLS = "id,region,topic,title,summary,language,image_url,first_seen_at,last_seen_at,article_count,outlet_count,outlets,status,title_en,importance,viral,score_reason,assigned_to,changes_requested_at,trend,recent_outlets,previous_outlets,breaking_until,reviewed_at,desk_review";
+export const STORY_COLS = "id,region,topic,title,summary,language,image_url,first_seen_at,last_seen_at,article_count,outlet_count,outlets,status,title_en,importance,viral,score_reason,assigned_to,changes_requested_at,trend,recent_outlets,previous_outlets,breaking_until,reviewed_at,desk_review,quick";
+
+/** The desk's own settings, set by the owner in the bar above the news list. */
+export type DeskSettings = {
+  window_minutes: number; codex_auto: boolean; top_only: boolean; top_min: number; delete_other: boolean; weekly_clear: boolean; clear_days: number;
+  auto_review_model: DeskModel; manual_review_model: DeskModel;
+};
+/** With "Top news only" on: news at or above the chosen score, and anything someone is already working on. */
+export const topNews = (min: number) => `news_score.gte.${min},status.neq.new,assigned_to.not.is.null`;
 
 export type TeamMember = { id: string; name: string | null; email: string; role: "owner" | "editor"; active: boolean };
 export const nameOf = (team: TeamMember[], id: string | null | undefined) => {
@@ -71,8 +82,20 @@ export type Script = {
   id: number; story_id: number; format: ScriptFormat; language: ScriptLang; stage: ScriptStage;
   body: string; body_en: string | null; fact_check: FactCheck | null; checked_at: string | null; model: string | null;
   error: string | null; version: number; created_by: string | null; edited_by: string | null; edited_at: string | null;
-  updated_at: string; created_at: string;
+  updated_at: string; created_at: string; target_seconds: number | null; desk_check_only: boolean;
+  script_requests: { revision_prompt: string | null; seconds: Partial<Record<ScriptFormat, number>> | null } | null; // the last request
 };
-export const FORMAT_LABEL: Record<ScriptFormat, string> = { long: "Long · 8–12 min", short: "Short · 60 sec" };
+/** One saved text of a script. A draft is a new text whose fact check failed: it is kept beside the script and isn't in use. */
+export type ScriptVersion = {
+  id: number; script_id: number; version: number; kind: "new" | "rewrite" | "refine" | "edit" | "draft"; request: string | null;
+  body: string; body_en: string | null; model: string | null; created_by: string | null; created_at: string;
+};
+/** What the script says now: the newest saved text that isn't a draft. */
+export const inUse = (list: ScriptVersion[]) => list.find((v) => v.kind !== "draft");
+export type StyleAspect = "hook" | "tone" | "storytelling" | "structure" | "length" | "wording" | "visuals" | "titles" | "ending" | "facts" | "other";
+export type StyleChange = { aspect: StyleAspect; section: string; change: string; reusable: boolean };
+export type StyleRule = { rule: string; aspect: StyleAspect; format: "any" | ScriptFormat; language: "any" | ScriptLang };
+export type StyleProfile = { summary: string; rules: StyleRule[]; removed?: string[] };
+export const FORMAT_LABEL: Record<ScriptFormat, string> = { long: "Long", short: "Short" };
 export const LANG_LABEL: Record<ScriptLang, string> = { te: "Telugu", en: "English" };
-export const SCRIPT_COLS = "id,story_id,format,language,stage,body,body_en,fact_check,checked_at,model,error,version,created_by,edited_by,edited_at,updated_at,created_at";
+export const SCRIPT_COLS = "id,story_id,format,language,stage,body,body_en,fact_check,checked_at,model,error,version,created_by,edited_by,edited_at,updated_at,created_at,target_seconds,desk_check_only,script_requests(revision_prompt,seconds)";

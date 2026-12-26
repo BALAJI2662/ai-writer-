@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useMember } from "@/components/Shell";
+import { useReturns } from "@/lib/desk/connection";
 import PasswordInput from "@/components/PasswordInput";
 
 type Row = { id: string; email: string; name: string | null; role: "owner" | "editor"; active: boolean; user_id: string | null; created_at: string };
@@ -23,12 +24,13 @@ export default function TeamPage() {
 
   const [version, setVersion] = useState(0);
   const load = useCallback(() => setVersion((v) => v + 1), []);
+  const returns = useReturns();
   useEffect(() => {
     let alive = true;
     supabase.from("team_members").select("*").order("created_at")
-      .then(({ data }) => { if (alive) setRows((data as Row[]) ?? []); });
+      .then(({ data, error }) => { if (alive && !error) setRows(data as Row[]); });
     return () => { alive = false; };
-  }, [supabase, version]);
+  }, [supabase, version, returns]);
 
   async function add(e: React.FormEvent) {
     e.preventDefault();
@@ -42,8 +44,14 @@ export default function TeamPage() {
   }
   async function update(r: Row, patch: Partial<Row>) {
     if (r.email === me?.email && (patch.active === false || patch.role === "editor")) return setMsg({ ok: false, text: "You can't remove your own owner access." });
+    const who = r.name || r.email.split("@")[0];
+    const ask = patch.role === "owner" ? `Make ${who} an owner? Owners can approve scripts, change every setting and manage the team.`
+      : patch.role === "editor" ? `Make ${who} an editor? They can then no longer approve scripts, change settings or manage the team.`
+      : patch.active === false ? `Block ${who}? They can't use the desk until you allow them again.` : "";
+    if (ask && !confirm(ask)) return;
     const { error } = await supabase.from("team_members").update(patch).eq("id", r.id);
-    if (error) setMsg({ ok: false, text: error.message });
+    setMsg(error ? { ok: false, text: error.message }
+      : { ok: true, text: patch.role ? `${who} is now an ${patch.role}.` : patch.active ? `${who} can use the desk again.` : `${who} is blocked.` });
     load();
   }
 

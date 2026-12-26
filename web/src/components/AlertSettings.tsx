@@ -1,17 +1,21 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { useMember } from "@/components/Shell";
 import { Power } from "@/components/Power";
+import { ModelPicker } from "@/components/ModelButton";
+import { TimeInput } from "@/components/TimePicker";
+import { useReturns } from "@/lib/desk/connection";
+import type { DeskModel } from "@/lib/desk/models";
 import { REGIONS, ago, type Region } from "@/lib/types";
 
 type Settings = {
   alerts_enabled: boolean; outlet_threshold: number; window_minutes: number; min_importance: number;
   quiet_enabled: boolean; quiet_start: string; quiet_end: string; quiet_override_importance: number; team_activity_enabled: boolean;
   digest_enabled: boolean; digest_time: string; regions: Region[]; telegram_chat_id: number | null; updated_at: string;
-  tg_script_formats: string[]; tg_script_languages: string[]; codex_auto: boolean;
+  tg_script_formats: string[]; tg_script_languages: string[]; tg_short_seconds: number; tg_long_seconds: number; tg_script_model: DeskModel; codex_auto: boolean;
   telegram_paused_chat_id: number | null; whatsapp_enabled: boolean; trend_enabled: boolean; trend_outlets: number; viral_min: number | null;
 };
 type Status = { name: string; is_set: boolean; updated_at: string | null };
@@ -32,6 +36,9 @@ export function AlertSettings({ view }: { view: "rules" | "telegram" }) {
   const [busy, setBusy] = useState(false);
   const [version, setVersion] = useState(0);
   const reload = useCallback(() => setVersion((v) => v + 1), []);
+  const [failed, setFailed] = useState(false);
+  const returns = useReturns();
+  const touched = useRef(false); // there are unsaved changes: loading again must not wipe them
 
   useEffect(() => {
     let alive = true;
@@ -42,15 +49,21 @@ export function AlertSettings({ view }: { view: "rules" | "telegram" }) {
       supabase.from("alerts").select("id,kind,title,sent_at,action,action_by").order("sent_at", { ascending: false }).limit(25),
     ]).then(([a, b, c, d]) => {
       if (!alive) return;
-      setS(a.data as Settings);
-      setStatus((b.data as Status[]) ?? []);
-      setChats((c.data as Chat[]) ?? []);
-      setLog((d.data as AlertRow[]) ?? []);
+      setFailed(!!a.error);
+      if (!a.error) setS((old) => (old && touched.current ? old : a.data as Settings));
+      if (!b.error) setStatus(b.data as Status[]);
+      if (!c.error) setChats(c.data as Chat[]);
+      if (!d.error) setLog(d.data as AlertRow[]);
     });
     return () => { alive = false; };
-  }, [supabase, version]);
+  }, [supabase, version, returns]);
+  useEffect(() => {
+    if (!failed) return;
+    const i = setInterval(reload, 10000);
+    return () => clearInterval(i);
+  }, [failed, reload]);
 
-  const set = <K extends keyof Settings>(k: K, v: Settings[K]) => s && setS({ ...s, [k]: v });
+  const set = <K extends keyof Settings>(k: K, v: Settings[K]) => { touched.current = true; setS((old) => old && { ...old, [k]: v }); };
   const telegramOn = !!s?.telegram_chat_id;
   const keySet = (n: string) => status.find((x) => x.name === n)?.is_set ?? false;
 
@@ -61,15 +74,16 @@ export function AlertSettings({ view }: { view: "rules" | "telegram" }) {
     const { error } = await supabase.from("alert_settings").update(view === "telegram" ? {
       ...(telegramOn || !s.telegram_paused_chat_id ? { telegram_chat_id: s.telegram_chat_id } : {}),
       team_activity_enabled: s.team_activity_enabled, tg_script_formats: s.tg_script_formats, tg_script_languages: s.tg_script_languages,
+      tg_short_seconds: s.tg_short_seconds, tg_long_seconds: s.tg_long_seconds, tg_script_model: s.tg_script_model,
     } : {
       alerts_enabled: s.alerts_enabled, outlet_threshold: s.outlet_threshold, window_minutes: s.window_minutes,
       min_importance: s.min_importance, quiet_enabled: s.quiet_enabled, quiet_start: s.quiet_start, quiet_end: s.quiet_end,
       quiet_override_importance: s.quiet_override_importance, digest_enabled: s.digest_enabled,
-      digest_time: s.digest_time, regions: s.regions, codex_auto: s.codex_auto, trend_enabled: s.trend_enabled, trend_outlets: s.trend_outlets, viral_min: s.viral_min,
+      digest_time: s.digest_time, regions: s.regions, trend_enabled: s.trend_enabled, trend_outlets: s.trend_outlets, viral_min: s.viral_min,
     }).eq("id", 1);
     setBusy(false);
     setMsg(error ? { ok: false, text: error.message } : { ok: true, text: "Settings saved." });
-    if (!error) reload();
+    if (!error) { touched.current = false; reload(); }
   }
   // Saved at once, without touching other unsaved changes on the page.
   async function power(channel: "telegram" | "whatsapp", on: boolean) {
@@ -83,9 +97,18 @@ export function AlertSettings({ view }: { view: "rules" | "telegram" }) {
       : { ...s, telegram_paused_chat_id: s.telegram_chat_id, telegram_chat_id: null });
     setMsg({ ok: true, text: `${channel === "telegram" ? "Telegram" : "WhatsApp"} is ${on ? "on" : "off"}.` });
   }
+  async function autoReview(on: boolean) {
+    if (!s) return;
+    setBusy(true); setMsg(null);
+    const { error } = await supabase.from("alert_settings").update({ codex_auto: on }).eq("id", 1);
+    setBusy(false);
+    if (error) return setMsg({ ok: false, text: error.message });
+    setS({ ...s, codex_auto: on });
+    setMsg({ ok: true, text: `Codex auto-review is ${on ? "on" : "off"}.` });
+  }
   async function connectKeys() {
     setBusy(true); setMsg(null);
-    const r = await fetch("/api/connect-keys", { method: "POST" }).then((x) => x.json()).catch(() => ({ ok: false, error: "Couldn't reach the app." }));
+    const r = await fetch("/api/connect-keys", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).then((x) => x.json()).catch(() => ({ ok: false, error: "Couldn't reach the app." }));
     setBusy(false);
     setMsg(r.ok ? { ok: true, text: r.message } : { ok: false, text: r.error });
     reload();
@@ -110,12 +133,12 @@ export function AlertSettings({ view }: { view: "rules" | "telegram" }) {
       <div className="content">
         {msg && <div className={`msg ${msg.ok ? "ok" : "err"}`} style={{ marginTop: 0, marginBottom: 14 }}>{msg.text}</div>}
         {!isOwner && <div className="note" style={{ marginTop: 0, marginBottom: 14 }}>Only the owner can change these settings.</div>}
-        {!s ? <div className="empty">Loading…</div> : (
+        {!s ? <div className="empty">{failed ? "Couldn't load the settings. Trying again…" : "Loading…"}</div> : (
           <div className="two">
             <div>
               {view === "rules" ? <>
               <div className="box">
-                <div className="bh"><h3>Breaking alerts</h3><p>An alert goes out when enough outlets report a story in the time below, or when an important story has 2+ outlets. Stories Codex has just reviewed must also be urgent.</p></div>
+                <div className="bh"><h3>Breaking alerts</h3><p>An alert goes out when enough outlets report a story in the time below, or when a very important one, such as a disaster, has 2+ outlets. Stories Codex has just read must also be urgent.</p></div>
                 <div className="bb">
                   <Toggle on={s.alerts_enabled} label="Send breaking alerts" disabled={!isOwner} onClick={() => set("alerts_enabled", !s.alerts_enabled)} />
                   <div className="grid2">
@@ -130,7 +153,7 @@ export function AlertSettings({ view }: { view: "rules" | "telegram" }) {
                         {REGIONS.map((r) => (
                           <label key={r.id} className="row" style={{ gap: 4, fontSize: 13 }}>
                             <input type="checkbox" disabled={!isOwner} checked={s.regions.includes(r.id)}
-                              onChange={(e) => set("regions", e.target.checked ? [...s.regions, r.id] : s.regions.filter((x) => x !== r.id))} />
+                              onChange={(e) => set("regions", e.target.checked ? [...s.regions, r.id] : s.regions.length > 1 ? s.regions.filter((x) => x !== r.id) : s.regions)} />
                             {r.id === "ap" ? "AP & TS" : r.label}
                           </label>
                         ))}
@@ -157,8 +180,8 @@ export function AlertSettings({ view }: { view: "rules" | "telegram" }) {
                 <div className="bb grid2">
                   <Toggle on={s.quiet_enabled} label={s.quiet_enabled ? "Quiet hours on" : "Quiet hours off: alerts any time"} disabled={!isOwner} onClick={() => set("quiet_enabled", !s.quiet_enabled)} />
                   <div />
-                  <div><label className="f" style={{ marginTop: 0 }}>From</label><input className="inp" type="time" disabled={!isOwner || !s.quiet_enabled} value={hhmm(s.quiet_start)} onChange={(e) => set("quiet_start", e.target.value)} /></div>
-                  <div><label className="f" style={{ marginTop: 0 }}>Until</label><input className="inp" type="time" disabled={!isOwner || !s.quiet_enabled} value={hhmm(s.quiet_end)} onChange={(e) => set("quiet_end", e.target.value)} /></div>
+                  <div><label className="f" style={{ marginTop: 0 }}>From</label><input className="inp" type="time" disabled={!isOwner || !s.quiet_enabled} value={hhmm(s.quiet_start)} onChange={(e) => { if (e.target.value) set("quiet_start", e.target.value); }} /></div>
+                  <div><label className="f" style={{ marginTop: 0 }}>Until</label><input className="inp" type="time" disabled={!isOwner || !s.quiet_enabled} value={hhmm(s.quiet_end)} onChange={(e) => { if (e.target.value) set("quiet_end", e.target.value); }} /></div>
                   <Num label="Still alert if importance at least" hint="out of 10" value={s.quiet_override_importance} min={5} max={10} disabled={!isOwner || !s.quiet_enabled} onChange={(v) => set("quiet_override_importance", v)} />
                 </div>
               </div>
@@ -167,7 +190,7 @@ export function AlertSettings({ view }: { view: "rules" | "telegram" }) {
                 <div className="bh"><h3>Morning digest</h3><p>The top 5 stories from each tab in the last 24 hours, once a day.</p></div>
                 <div className="bb grid2" style={{ alignItems: "end" }}>
                   <Toggle on={s.digest_enabled} label="Send the digest" disabled={!isOwner} onClick={() => set("digest_enabled", !s.digest_enabled)} />
-                  <div><label className="f" style={{ marginTop: 0 }}>At</label><input className="inp" type="time" disabled={!isOwner} value={hhmm(s.digest_time)} onChange={(e) => set("digest_time", e.target.value)} /></div>
+                  <div><label className="f" style={{ marginTop: 0 }}>At</label><input className="inp" type="time" disabled={!isOwner} value={hhmm(s.digest_time)} onChange={(e) => { if (e.target.value) set("digest_time", e.target.value); }} /></div>
                 </div>
               </div>
 
@@ -185,12 +208,14 @@ export function AlertSettings({ view }: { view: "rules" | "telegram" }) {
                 <div className="bh"><h3>&ldquo;Write script&rdquo; from an alert</h3><p>What gets written when someone taps ✍️ Write script on Telegram. WhatsApp has its own choice on its page. On the desk you choose each time.</p></div>
                 <div className="bb grid2">
                   <div>
-                    <label className="f" style={{ marginTop: 0 }}>Format</label>
-                    {([["long", "Long (8–12 min)"], ["short", "Short (60 sec)"]] as const).map(([v, l]) => (
-                      <label key={v} className="row" style={{ gap: 6, marginBottom: 4 }}>
+                    <label className="f" style={{ marginTop: 0 }}>Format and time</label>
+                    {([["long", "Long"], ["short", "Short"]] as const).map(([v, l]) => (
+                      <div key={v} className="row" style={{ gap: 10, marginBottom: 4 }}><label className="row" style={{ gap: 6 }}>
                         <input type="checkbox" disabled={!isOwner} checked={s.tg_script_formats.includes(v)}
                           onChange={(e) => set("tg_script_formats", e.target.checked ? [...s.tg_script_formats, v] : s.tg_script_formats.length > 1 ? s.tg_script_formats.filter((x) => x !== v) : s.tg_script_formats)} />{l}
                       </label>
+                      {s.tg_script_formats.includes(v) && <TimeInput format={v} seconds={s[`tg_${v}_seconds` as const]} disabled={!isOwner} label={`Time for a ${l}`} onChange={(n) => set(`tg_${v}_seconds` as const, n)} />}
+                      </div>
                     ))}
                   </div>
                   <div>
@@ -201,6 +226,10 @@ export function AlertSettings({ view }: { view: "rules" | "telegram" }) {
                           onChange={(e) => set("tg_script_languages", e.target.checked ? [...s.tg_script_languages, v] : s.tg_script_languages.length > 1 ? s.tg_script_languages.filter((x) => x !== v) : s.tg_script_languages)} />{l}
                       </label>
                     ))}
+                  </div>
+                  <div>
+                    <label className="f" style={{ marginTop: 0 }}>AI model</label>
+                    <ModelPicker value={s.tg_script_model} label="AI model for scripts from Telegram" disabled={!isOwner} onChange={(m) => set("tg_script_model", m)} />
                   </div>
                 </div>
               </div>
@@ -236,16 +265,18 @@ export function AlertSettings({ view }: { view: "rules" | "telegram" }) {
                 <div className="box">
                   <div className="bh"><h3>Where alerts go</h3><p>These switches work straight away. Each one is separate.</p></div>
                   <div className="bb">
+                    <div className="row" style={{ gap: "4px 20px" }}>
                     <Toggle on={telegramOn} label={telegramOn ? "Telegram on" : "Telegram off"} disabled={!isOwner || busy || (!telegramOn && !s.telegram_paused_chat_id)} onClick={() => power("telegram", !telegramOn)} />
                     <Toggle on={s.whatsapp_enabled} label={s.whatsapp_enabled ? "WhatsApp on" : "WhatsApp off"} disabled={!isOwner || busy} onClick={() => power("whatsapp", !s.whatsapp_enabled)} />
+                    </div>
                     <div className="note"><Link href="/telegram">Telegram settings</Link> · <Link href="/whatsapp">WhatsApp settings</Link></div>
                   </div>
                 </div>
                 <div className="box">
                   <div className="bh"><h3>Codex reviews</h3></div>
                   <div className="bb">
-                  <Toggle on={s.codex_auto} label="Automatic Codex reviews" disabled={!isOwner} onClick={()=>set("codex_auto",!s.codex_auto)}/>
-                  <p className="note">Uses the owner’s ChatGPT allowance for up to 12 priority stories every 10 minutes, while the owner has the News desk page open or Background work is on in AI Settings. Save settings to apply.</p>
+                  <Toggle on={s.codex_auto} label="Codex auto-review" disabled={!isOwner || busy} onClick={() => autoReview(!s.codex_auto)} />
+                  <p className="note">The same switch as on the News desk; it works straight away. Codex scores every new headline and reads the reports of likely top stories every few minutes, while the owner has a desk page open or Background work is on in AI Settings. It uses the owner’s ChatGPT allowance and stops at 85% of it, so scripts can still be written.</p>
                   </div>
                 </div>
               </> : <>
@@ -293,11 +324,17 @@ function Toggle({ on, label, onClick, disabled }: { on: boolean; label: string; 
 }
 
 function Num({ label, hint, value, min, max, onChange, disabled }: { label: string; hint?: string; value: number; min: number; max: number; onChange: (v: number) => void; disabled?: boolean }) {
+  const [typed, setTyped] = useState<string | null>(null); // while typing, the box shows what was typed
+  const done = () => {
+    if (typed?.trim() && Number.isFinite(Number(typed))) onChange(Math.round(Math.max(min, Math.min(max, Number(typed)))));
+    setTyped(null);
+  };
   return (
     <div>
       <label className="f">{label}{hint && <span className="muted" style={{ fontWeight: 400 }}> · {hint}</span>}</label>
-      <input className="inp" type="number" min={min} max={max} value={value} disabled={disabled}
-        onChange={(e) => onChange(Math.max(min, Math.min(max, Number(e.target.value) || min)))} />
+      <input className="inp" type="number" min={min} max={max} value={typed ?? value} disabled={disabled} aria-label={label} onBlur={done}
+        onKeyDown={(e) => { if (e.key === "Enter") done(); }}
+        onChange={(e) => { setTyped(e.target.value); const n = Number(e.target.value); if (e.target.value && Number.isInteger(n) && n >= min && n <= max) onChange(n); }} />
     </div>
   );
 }

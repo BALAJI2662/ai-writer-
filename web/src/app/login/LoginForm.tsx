@@ -14,13 +14,14 @@ const isOtherDevice = () => !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(window.lo
 
 function friendly(m: string): string {
   if (/rate limit/i.test(m)) return "Too many emails were sent in the last hour, so no new email can go out yet. If you already have an account, use the Password tab. Otherwise, try again in about an hour.";
+  if (/failed to fetch|check your internet|network ?error|load failed/i.test(m)) return "No connection to the sign-in service. Check your internet and try again.";
   if (/invalid login credentials/i.test(m)) return "Wrong email or password.";
   if (/email not confirmed/i.test(m)) return "Please confirm your email first: click the link in the confirmation email.";
   if (/already registered/i.test(m)) return "This email already has an account. Use the Password tab to sign in.";
   return m || "Something went wrong.";
 }
 
-export default function LoginForm({ linkError }: { linkError: boolean }) {
+export default function LoginForm({ linkError, ended }: { linkError: boolean; ended?: boolean }) {
   const [supabase] = useState(createClient);
   const router = useRouter();
   const [picked, setMode] = useState<Mode>("magic");
@@ -99,7 +100,7 @@ export default function LoginForm({ linkError }: { linkError: boolean }) {
             You&apos;re already signed in as <b>{signedInAs}</b>. <Link href="/">Go to the desk →</Link>
           </div>
         )}
-        <p className="sub">{mode === "forgot" ? "We'll email you a link to choose a new password." : "Team members only."}</p>
+        <p className="sub">{mode === "forgot" ? "We'll email you a link to choose a new password." : ended ? "Your sign-in on this device has ended. Sign in again to carry on." : "Team members only."}</p>
         {!other && (mode === "magic" || mode === "password") && (
           <div className="seg">
             <button type="button" className={mode === "magic" ? "on" : ""} onClick={() => go("magic")}>Email link</button>

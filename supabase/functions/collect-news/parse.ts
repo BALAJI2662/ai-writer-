@@ -18,6 +18,10 @@ export function decode(s: string): string {
     .replace(/&#(\d+);/g, (_, d) => safeChar(parseInt(d, 10)))
     .replace(/&([a-z]+);/gi, (m, n) => ENT[n.toLowerCase()] ?? m);
 }
+/** Shortens text and drops what the database refuses: control characters and halves of an emoji. */
+export function tidy(s: string, max: number): string {
+  return s.slice(0, max).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]|[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g, "").trim();
+}
 function safeChar(n: number) { try { return String.fromCodePoint(n); } catch { return ""; } }
 
 export function stripTags(s: string): string {
@@ -45,22 +49,24 @@ export function parseFeed(text: string, kind: "xml" | "gdelt"): FeedItem[] {
   const out: FeedItem[] = [];
   const blocks = text.match(/<item\b[\s\S]*?<\/item>/gi) ?? text.match(/<entry\b[\s\S]*?<\/entry>/gi) ?? [];
   for (const b of blocks) {
-    const title = stripTags(tag(b, "title") ?? "");
+    const title = tidy(stripTags(tag(b, "title") ?? ""), 300);
     let link = decode(tag(b, "link") ?? "").trim();
     if (!link || link.startsWith("<")) link = attr(b, "link", "href", /rel=["']alternate["']|^(?![\s\S]*rel=)/i) ?? attr(b, "link", "href") ?? "";
     if (!link) { const g = tag(b, "guid"); if (g && /^https?:/.test(decode(g).trim())) link = decode(g).trim(); }
     const rawDesc = tag(b, "description") ?? tag(b, "summary") ?? tag(b, "content:encoded") ?? tag(b, "content") ?? "";
-    const summary = stripTags(rawDesc).slice(0, 600) || undefined;
+    const summary = tidy(stripTags(rawDesc), 600) || undefined;
     const pubRaw = tag(b, "pubDate") ?? tag(b, "published") ?? tag(b, "updated") ?? tag(b, "dc:date");
     const published = pubRaw ? decode(pubRaw).trim() : undefined;
     const image = attr(b, "media:content", "url") ?? attr(b, "media:thumbnail", "url") ??
       attr(b, "enclosure", "url", /type=["']image/i) ?? (decode(rawDesc).match(/<img[^>]+src=["']([^"']+)["']/i)?.[1]);
-    const outlet = tag(b, "source") ? stripTags(tag(b, "source")!) : undefined;
+    const outlet = tidy(stripTags(tag(b, "source") ?? ""), 120) || undefined;
     const categories = [...b.matchAll(/<category\b[^>]*>([\s\S]*?)<\/category>/gi)].map((m) => stripTags(m[1])).filter(Boolean);
-    if (title && /^https?:\/\//i.test(link)) out.push({ title, link, summary, published, image, outlet, categories });
+    if (title && isWeb(link)) out.push({ title, link: tidy(link, 4000), summary, published, image: image && isWeb(image) ? tidy(image, 2000) : undefined, outlet, categories });
   }
   return out;
 }
+
+const isWeb = (link: unknown): link is string => typeof link === "string" && /^https?:\/\//i.test(link);
 
 function parseGdelt(text: string): FeedItem[] {
   try {
@@ -68,14 +74,14 @@ function parseGdelt(text: string): FeedItem[] {
     return (j.articles ?? []).map((a: Record<string, string>) => {
       const d = a.seendate?.match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/);
       return {
-        title: (a.title ?? "").trim(),
+        title: tidy(a.title ?? "", 300),
         link: a.url,
         published: d ? `${d[1]}-${d[2]}-${d[3]}T${d[4]}:${d[5]}:${d[6]}Z` : undefined,
         image: a.socialimage || undefined,
         outlet: (a.domain ?? "").replace(/^www\./, ""),
         categories: [],
       } as FeedItem;
-    }).filter((x: FeedItem) => x.title && x.link);
+    }).filter((x: FeedItem) => x.title && isWeb(x.link));
   } catch {
     return [];
   }
